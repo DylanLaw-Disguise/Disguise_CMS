@@ -1,0 +1,678 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Disguise CMS — Admin</title>
+  <link rel="stylesheet" href="style.css">
+  <style>
+    body { overflow-y: auto; }
+
+    .scan-progress {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 14px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .dir-browser {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      max-height: 260px;
+      overflow-y: auto;
+      font-family: monospace;
+      font-size: 12px;
+    }
+
+    .dir-breadcrumb {
+      padding: 8px 12px;
+      border-bottom: 1px solid var(--border);
+      color: var(--muted);
+      font-size: 11px;
+      cursor: pointer;
+    }
+
+    .dir-breadcrumb:hover { color: var(--accent); }
+
+    .dir-entry {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 12px;
+      cursor: pointer;
+      transition: background 0.1s;
+      border-bottom: 1px solid rgba(255,255,255,.03);
+    }
+
+    .dir-entry:hover { background: var(--raised); }
+    .dir-entry-name { flex: 1; }
+
+    .service-status-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 0;
+    }
+
+    .status-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .dot-green  { background: var(--success); box-shadow: 0 0 6px var(--success); }
+    .dot-grey   { background: var(--muted); }
+    .dot-yellow { background: var(--warning); }
+
+    .network-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+      gap: 8px;
+    }
+
+    .detected-director {
+      padding: 12px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      cursor: pointer;
+      transition: border-color 0.15s;
+      font-size: 13px;
+    }
+
+    .detected-director:hover { border-color: var(--accent); }
+    .detected-director.selected { border-color: var(--accent); background: rgba(79,142,247,.08); }
+    .detected-director-hostname { font-weight: 600; margin-bottom: 2px; }
+    .detected-director-ip { font-family: monospace; font-size: 11px; color: var(--muted); }
+    .detected-director-source { font-size: 10px; color: var(--muted); margin-top: 4px; }
+
+    .tag {
+      display: inline-block;
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-size: 10px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+    }
+
+    .tag-mdns  { background: rgba(79,142,247,.15); color: var(--accent); }
+    .tag-probe { background: rgba(62,207,142,.15); color: var(--success); }
+  </style>
+</head>
+<body>
+
+<header class="header">
+  <div class="header-logo">disguise <span>CMS</span></div>
+  <div class="header-nav">
+    <a href="/">Library</a>
+    <a href="/admin.html" class="active">Admin</a>
+  </div>
+  <div class="header-sep"></div>
+  <div id="director-badge" class="badge badge-disconnected">Director offline</div>
+</header>
+
+<div class="admin-layout">
+
+  <!-- NAS Configuration -->
+  <div class="card">
+    <div class="card-header">
+      <div>
+        <div class="card-title">📁 NAS Storage Path</div>
+        <div class="card-subtitle">The folder where uploaded content is saved</div>
+      </div>
+    </div>
+    <div class="card-body">
+      <div class="form-row">
+        <label class="form-label">Path</label>
+        <div class="input-group">
+          <input id="nas-path" class="input font-mono" placeholder="\\NAS\share\content  or  C:\content" style="font-size:12px">
+          <button id="browse-nas-btn" class="btn btn-secondary">Browse</button>
+          <button id="save-nas-btn" class="btn btn-primary">Save</button>
+        </div>
+        <div class="form-hint">UNC paths (\\NAS\share) and local paths both supported</div>
+      </div>
+
+      <!-- Directory browser (hidden by default) -->
+      <div id="dir-browser-wrap" style="display:none;margin-top:12px">
+        <div class="dir-browser" id="dir-browser"></div>
+        <div style="display:flex;gap:8px;margin-top:8px">
+          <button id="select-dir-btn" class="btn btn-success btn-sm">✓ Use this folder</button>
+          <button id="close-browser-btn" class="btn btn-ghost btn-sm">Cancel</button>
+        </div>
+      </div>
+
+      <div id="nas-status" class="mt-3"></div>
+    </div>
+  </div>
+
+  <!-- Director Configuration -->
+  <div class="card">
+    <div class="card-header">
+      <div>
+        <div class="card-title">📡 Disguise Director</div>
+        <div class="card-subtitle">Configure connection to your disguise Director machine</div>
+      </div>
+      <div id="director-session-badge" class="badge badge-disconnected">Not connected</div>
+    </div>
+    <div class="card-body">
+
+      <!-- Manual config -->
+      <div class="form-row">
+        <label class="form-label">Director IP / Hostname</label>
+        <div class="input-group">
+          <input id="director-ip" class="input font-mono" placeholder="192.168.1.100  or  DIRECTOR-PC" style="font-size:12px;flex:1">
+          <input id="director-port" class="input font-mono" placeholder="80" style="font-size:12px;width:70px">
+          <button id="probe-btn" class="btn btn-secondary">Test</button>
+          <button id="save-director-btn" class="btn btn-primary">Save</button>
+        </div>
+        <div class="form-hint">Port is usually 80. Click Test to verify connectivity.</div>
+      </div>
+
+      <div class="divider"></div>
+
+      <!-- Auto-detect -->
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px">
+        <div>
+          <div style="font-size:13px;font-weight:600">Auto-detect Directors</div>
+          <div class="form-hint">Scans the network via mDNS and HTTP probing (~5 seconds)</div>
+        </div>
+        <button id="detect-btn" class="btn btn-secondary">
+          <span id="detect-icon">⬡</span> Detect
+        </button>
+      </div>
+
+      <div id="detect-progress" style="display:none" class="scan-progress">
+        <div class="spinner"></div>
+        <span>Scanning network for disguise Directors…</span>
+      </div>
+
+      <div id="detected-list" class="director-list"></div>
+
+      <!-- Probe result -->
+      <div id="probe-result" class="mt-2"></div>
+
+    </div>
+  </div>
+
+  <!-- Server Settings -->
+  <div class="card">
+    <div class="card-header">
+      <div>
+        <div class="card-title">⚙ Server Settings</div>
+        <div class="card-subtitle">Network access and port configuration</div>
+      </div>
+    </div>
+    <div class="card-body">
+      <div class="form-row">
+        <label class="form-label">Server Port</label>
+        <div class="input-group">
+          <input id="server-port" class="input" type="number" min="1024" max="65535" style="max-width:120px">
+          <button id="save-port-btn" class="btn btn-primary">Save & Restart</button>
+        </div>
+        <div class="form-hint">Change the port this CMS server listens on. Requires restart.</div>
+      </div>
+
+      <div class="divider"></div>
+
+      <!-- FFmpeg / HAP encoder -->
+      <div class="form-row">
+        <label class="form-label">HAP Encoder <span style="font-weight:400;color:var(--muted)">(auto-managed)</span></label>
+        <!-- Auto-download status banner -->
+        <div id="ffmpeg-dl-status" class="mt-2" style="margin-bottom:8px"></div>
+        <!-- Progress bar (shown during download) -->
+        <div id="ffmpeg-dl-bar-wrap" style="display:none;margin-bottom:10px">
+          <div style="font-size:11px;color:var(--muted);margin-bottom:4px" id="ffmpeg-dl-label">Downloading FFmpeg…</div>
+          <div style="background:var(--bg);border-radius:4px;height:6px;overflow:hidden">
+            <div id="ffmpeg-dl-bar" style="height:100%;width:0%;background:var(--accent);transition:width .3s"></div>
+          </div>
+        </div>
+        <label class="form-label" style="margin-top:4px">Override Path <span style="font-weight:400;color:var(--muted)">(optional)</span></label>
+        <div class="input-group">
+          <input id="ffmpeg-path" class="input font-mono" placeholder="Leave blank to use auto-downloaded binary" style="font-size:12px;flex:1">
+          <button id="test-ffmpeg-btn" class="btn btn-secondary" onclick="testFfmpeg()">Test</button>
+          <button id="save-ffmpeg-btn" class="btn btn-primary" onclick="saveFfmpeg()">Save</button>
+        </div>
+        <div class="form-hint">
+          A HAP-capable FFmpeg is downloaded automatically on first run. Use the override only if you need a specific build.
+        </div>
+        <div id="ffmpeg-status" class="mt-2"></div>
+      </div>
+
+      <div class="divider"></div>
+
+      <label class="form-label">Access from other devices</label>
+      <div class="network-grid mt-2" id="network-addresses"></div>
+    </div>
+  </div>
+
+  <!-- Windows Service -->
+  <div class="card">
+    <div class="card-header">
+      <div>
+        <div class="card-title">🪟 Windows Auto-Start</div>
+        <div class="card-subtitle">Install as a Windows service to start automatically on boot</div>
+      </div>
+    </div>
+    <div class="card-body">
+      <div class="service-status-row">
+        <div id="service-dot" class="status-dot dot-grey"></div>
+        <div id="service-status-text" style="flex:1;font-size:13px">Checking service status…</div>
+        <div style="display:flex;gap:8px">
+          <button id="install-service-btn" class="btn btn-success" style="display:none">Install Service</button>
+          <button id="uninstall-service-btn" class="btn btn-danger" style="display:none">Uninstall</button>
+        </div>
+      </div>
+
+      <div id="service-output" style="display:none;margin-top:10px" class="transfer-log" style="max-height:100px"></div>
+
+      <div class="divider"></div>
+
+      <div style="font-size:12px;color:var(--muted)">
+        <strong style="color:var(--text)">Note:</strong> Installing the service requires administrator privileges.
+        If the button fails, run <code style="background:var(--bg);padding:2px 6px;border-radius:4px">node install-service.js</code> as Administrator in the CMS folder.
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<div id="toast-container"></div>
+
+<script>
+let config = {};
+let browseCurrentPath = 'C:\\';
+let detectedDirectors = [];
+
+// ─── FFmpeg auto-download status ──────────────────────────────────────────────
+
+function updateFfmpegDlStatus({ ready, downloading, error, pct, stage } = {}) {
+  const banner  = document.getElementById('ffmpeg-dl-status');
+  const barWrap = document.getElementById('ffmpeg-dl-bar-wrap');
+  const bar     = document.getElementById('ffmpeg-dl-bar');
+  const label   = document.getElementById('ffmpeg-dl-label');
+
+  if (error) {
+    banner.innerHTML = `<span class="badge badge-error">✕ Download failed: ${esc(error)}</span>`;
+    barWrap.style.display = 'none';
+    return;
+  }
+  if (ready) {
+    banner.innerHTML = `<span class="badge badge-connected">✓ HAP encoder ready (auto-downloaded)</span>`;
+    barWrap.style.display = 'none';
+    return;
+  }
+  if (downloading) {
+    banner.innerHTML = `<span style="font-size:12px;color:var(--muted)">Downloading HAP-capable FFmpeg…</span>`;
+    barWrap.style.display = 'block';
+    if (stage === 'extracting') {
+      label.textContent = 'Extracting…';
+      bar.style.width = '100%';
+    } else if (pct >= 0) {
+      label.textContent = `Downloading FFmpeg… ${pct}%`;
+      bar.style.width = pct + '%';
+    }
+    return;
+  }
+  banner.innerHTML = `<span style="font-size:12px;color:var(--muted)">Checking FFmpeg status…</span>`;
+}
+
+// ─── Init ─────────────────────────────────────────────────────────────────────
+async function init() {
+  config = await fetch('/api/config').then(r => r.json());
+  populateForm();
+  loadNetworkInfo();
+  checkServiceStatus();
+  checkDirectorStatus();
+
+  // Check current download status on load
+  const st = await fetch('/api/ffmpeg-status').then(r => r.json()).catch(() => ({}));
+  updateFfmpegDlStatus(st);
+
+  // Live updates via WebSocket
+  const wsProto = location.protocol === 'https:' ? 'wss:' : 'ws:';
+  const ws = new WebSocket(`${wsProto}//${location.host}`);
+  ws.onmessage = e => {
+    try {
+      const msg = JSON.parse(e.data);
+      if (msg.type === 'ffmpeg_download_start')    updateFfmpegDlStatus({ downloading: true, pct: 0 });
+      if (msg.type === 'ffmpeg_download_progress')  updateFfmpegDlStatus({ downloading: true, pct: msg.pct, stage: msg.stage });
+      if (msg.type === 'ffmpeg_download_done')      updateFfmpegDlStatus({ ready: true });
+      if (msg.type === 'ffmpeg_download_error')     updateFfmpegDlStatus({ error: msg.error });
+    } catch {}
+  };
+}
+
+function populateForm() {
+  document.getElementById('nas-path').value      = config.nasPath || '';
+  document.getElementById('director-ip').value   = config.directorIp || '';
+  document.getElementById('director-port').value = config.directorPort || 80;
+  document.getElementById('server-port').value   = config.serverPort || 3000;
+  document.getElementById('ffmpeg-path').value   = config.ffmpegConvPath || '';
+  if (config.ffmpegConvPath) testFfmpeg(true);
+  // If no override, status banner already updated by init() via /api/ffmpeg-status
+}
+
+// ─── NAS ──────────────────────────────────────────────────────────────────────
+document.getElementById('save-nas-btn').addEventListener('click', async () => {
+  const nasPath = document.getElementById('nas-path').value.trim();
+  await saveConfig({ nasPath });
+  const statusEl = document.getElementById('nas-status');
+  statusEl.innerHTML = `<span class="badge badge-connected">✓ Saved</span>`;
+  setTimeout(() => statusEl.innerHTML = '', 3000);
+});
+
+// ─── Directory browser ────────────────────────────────────────────────────────
+document.getElementById('browse-nas-btn').addEventListener('click', () => {
+  document.getElementById('dir-browser-wrap').style.display = '';
+  browseDir('C:\\');
+});
+
+document.getElementById('close-browser-btn').addEventListener('click', () => {
+  document.getElementById('dir-browser-wrap').style.display = 'none';
+});
+
+document.getElementById('select-dir-btn').addEventListener('click', () => {
+  document.getElementById('nas-path').value = browseCurrentPath;
+  document.getElementById('dir-browser-wrap').style.display = 'none';
+});
+
+async function browseDir(dirPath) {
+  browseCurrentPath = dirPath;
+  const browser = document.getElementById('dir-browser');
+  browser.innerHTML = `<div class="dir-entry"><div class="spinner"></div><div>Loading…</div></div>`;
+
+  let data;
+  try {
+    data = await fetch(`/api/browse?path=${encodeURIComponent(dirPath)}`).then(r => r.json());
+  } catch (e) {
+    browser.innerHTML = `<div class="dir-entry" style="color:var(--danger)">Error: ${e.message}</div>`;
+    return;
+  }
+
+  if (data.error) {
+    browser.innerHTML = `<div class="dir-entry" style="color:var(--danger)">${esc(data.error)}</div>`;
+    return;
+  }
+
+  let html = `<div class="dir-breadcrumb" data-path="${esc(data.parent)}">← ${esc(data.current)}</div>`;
+  if (data.dirs.length === 0) {
+    html += `<div class="dir-entry text-muted">No subdirectories</div>`;
+  } else {
+    html += data.dirs.map(d => `
+      <div class="dir-entry" data-path="${esc(d.path)}">
+        <span>📁</span>
+        <div class="dir-entry-name">${esc(d.name)}</div>
+        <span style="color:var(--muted);font-size:11px">▶</span>
+      </div>
+    `).join('');
+  }
+  browser.innerHTML = html;
+
+  browser.querySelectorAll('[data-path]').forEach(el => {
+    el.addEventListener('click', () => browseDir(el.dataset.path));
+  });
+}
+
+// ─── Director ─────────────────────────────────────────────────────────────────
+document.getElementById('save-director-btn').addEventListener('click', async () => {
+  const directorIp   = document.getElementById('director-ip').value.trim();
+  const directorPort = parseInt(document.getElementById('director-port').value) || 80;
+  await saveConfig({ directorIp, directorPort });
+  toast('Director settings saved', 'success');
+  checkDirectorStatus();
+});
+
+document.getElementById('probe-btn').addEventListener('click', async () => {
+  const ip   = document.getElementById('director-ip').value.trim();
+  const port = parseInt(document.getElementById('director-port').value) || 80;
+  if (!ip) { toast('Enter an IP or hostname first', 'warn'); return; }
+
+  const btn = document.getElementById('probe-btn');
+  btn.disabled = true;
+  btn.textContent = '…';
+
+  const r = await fetch('/api/director/probe', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ ip, port })
+  }).then(r => r.json());
+
+  btn.disabled = false;
+  btn.textContent = 'Test';
+
+  const el = document.getElementById('probe-result');
+  if (r.reachable) {
+    const d = r.session && r.session.director;
+    const name = d ? (d.hostname || d.name || ip) : ip;
+    el.innerHTML = `<div class="badge badge-connected">✓ Reachable — ${esc(name)}</div>`;
+    toast(`Director found: ${name}`, 'success');
+  } else {
+    el.innerHTML = `<div class="badge badge-error">✕ Unreachable — ${esc(r.error || 'no response')}</div>`;
+    toast('Director not reachable', 'error');
+  }
+  setTimeout(() => el.innerHTML = '', 5000);
+});
+
+document.getElementById('detect-btn').addEventListener('click', async () => {
+  const btn = document.getElementById('detect-btn');
+  const icon = document.getElementById('detect-icon');
+  const progress = document.getElementById('detect-progress');
+
+  btn.disabled = true;
+  icon.innerHTML = '<span class="spinner"></span>';
+  progress.style.display = 'flex';
+  document.getElementById('detected-list').innerHTML = '';
+
+  const r = await fetch('/api/director/detect').then(r => r.json()).catch(() => ({ directors: [] }));
+
+  btn.disabled = false;
+  icon.textContent = '⬡';
+  progress.style.display = 'none';
+
+  detectedDirectors = r.directors || [];
+
+  if (detectedDirectors.length === 0) {
+    document.getElementById('detected-list').innerHTML = `
+      <div class="empty-state" style="padding:20px">
+        <div class="empty-state-icon">🔍</div>
+        <div class="empty-state-text">No Directors found on network</div>
+      </div>`;
+    toast('No Directors detected', 'warn');
+    return;
+  }
+
+  renderDetectedDirectors();
+  toast(`Found ${detectedDirectors.length} Director(s)`, 'success');
+});
+
+function renderDetectedDirectors() {
+  const list = document.getElementById('detected-list');
+  list.innerHTML = detectedDirectors.map((d, i) => `
+    <div class="detected-director" data-index="${i}">
+      <div class="detected-director-hostname">${esc(d.hostname || d.ip)}</div>
+      <div class="detected-director-ip">${esc(d.ip || '—')}</div>
+      <div class="detected-director-source">
+        <span class="tag tag-${d.source === 'mdns' ? 'mdns' : 'probe'}">${d.source === 'mdns' ? 'mDNS' : 'HTTP'}</span>
+        — click to use
+      </div>
+    </div>
+  `).join('');
+
+  list.querySelectorAll('.detected-director').forEach(el => {
+    el.addEventListener('click', () => {
+      const d = detectedDirectors[parseInt(el.dataset.index)];
+      const ip = d.ip;
+      if (!ip) { toast('No IP resolved for this director — enter it manually', 'warn'); return; }
+      document.getElementById('director-ip').value = ip;
+      list.querySelectorAll('.detected-director').forEach(x => x.classList.remove('selected'));
+      el.classList.add('selected');
+      toast(`Selected: ${ip}`, 'success');
+    });
+  });
+}
+
+async function checkDirectorStatus() {
+  const r = await fetch('/api/director/session').then(r => r.json()).catch(() => ({ connected: false }));
+  const badge = document.getElementById('director-badge');
+  const sessionBadge = document.getElementById('director-session-badge');
+
+  if (r.connected) {
+    const d = r.session && r.session.director;
+    const name = d ? (d.hostname || d.name || config.directorIp) : config.directorIp;
+    badge.className = 'badge badge-connected';
+    badge.textContent = `Director: ${name}`;
+    sessionBadge.className = 'badge badge-connected';
+    sessionBadge.textContent = 'Connected';
+
+    if (d) {
+      sessionBadge.textContent = `${name}${d.guiMode ? ' · ' + d.guiMode : ''}`;
+    }
+  } else {
+    badge.className = 'badge badge-disconnected';
+    badge.textContent = config.directorIp ? 'Director offline' : 'Director not configured';
+    sessionBadge.className = 'badge badge-disconnected';
+    sessionBadge.textContent = 'Not connected';
+  }
+}
+
+// ─── Server / Port ────────────────────────────────────────────────────────────
+document.getElementById('save-port-btn').addEventListener('click', async () => {
+  const serverPort = parseInt(document.getElementById('server-port').value) || 3000;
+  await saveConfig({ serverPort });
+  toast(`Port saved to ${serverPort}. Restart the server to apply.`, 'warn');
+});
+
+// ─── FFmpeg path ──────────────────────────────────────────────────────────────
+async function testFfmpeg(silent = false) {
+  const p = document.getElementById('ffmpeg-path').value.trim();
+  const statusEl = document.getElementById('ffmpeg-status');
+  if (!p) {
+    if (!silent) statusEl.innerHTML = `<span class="badge badge-error">Enter a path first</span>`;
+    return;
+  }
+  statusEl.innerHTML = `<span style="font-size:12px;color:var(--muted)">Checking…</span>`;
+  try {
+    const r = await fetch(`/api/ffmpeg-check?path=${encodeURIComponent(p)}`).then(r => r.json());
+    if (r.ok) {
+      statusEl.innerHTML = `<span class="badge badge-connected">✓ HAP encoder found — FFmpeg ${esc(r.version)}</span>`;
+    } else {
+      statusEl.innerHTML = `<span class="badge badge-error">✕ ${esc(r.error || 'Not compatible')}</span>`;
+    }
+  } catch (e) {
+    statusEl.innerHTML = `<span class="badge badge-error">✕ ${esc(e.message)}</span>`;
+  }
+}
+
+async function saveFfmpeg() {
+  const p = document.getElementById('ffmpeg-path').value.trim();
+  await saveConfig({ ffmpegConvPath: p });
+  await testFfmpeg();
+  if (p) toast('FFmpeg path saved — conversion will use this binary', 'success');
+  else toast('FFmpeg path cleared', 'info');
+}
+
+async function loadNetworkInfo() {
+  const r = await fetch('/api/server-info').then(r => r.json()).catch(() => ({ ips: [], port: 3000, hostname: '' }));
+  const grid = document.getElementById('network-addresses');
+  const ips = r.ips.length ? r.ips : ['127.0.0.1'];
+  grid.innerHTML = ips.map(ip => `
+    <div class="network-chip">🔗 http://${esc(ip)}:${r.port}</div>
+  `).join('');
+}
+
+// ─── Service ──────────────────────────────────────────────────────────────────
+async function checkServiceStatus() {
+  const r = await fetch('/api/service/status').then(r => r.json()).catch(() => ({ installed: false }));
+  const dot  = document.getElementById('service-dot');
+  const text = document.getElementById('service-status-text');
+  const installBtn   = document.getElementById('install-service-btn');
+  const uninstallBtn = document.getElementById('uninstall-service-btn');
+
+  if (!r.installed) {
+    dot.className = 'status-dot dot-grey';
+    text.textContent = 'Service not installed — server must be started manually';
+    installBtn.style.display = '';
+    uninstallBtn.style.display = 'none';
+  } else if (r.running) {
+    dot.className = 'status-dot dot-green';
+    text.textContent = 'Service running — will auto-start on boot';
+    installBtn.style.display = 'none';
+    uninstallBtn.style.display = '';
+  } else {
+    dot.className = 'status-dot dot-yellow';
+    text.textContent = 'Service installed but not running';
+    installBtn.style.display = 'none';
+    uninstallBtn.style.display = '';
+  }
+}
+
+document.getElementById('install-service-btn').addEventListener('click', async () => {
+  const btn = document.getElementById('install-service-btn');
+  btn.disabled = true;
+  btn.textContent = 'Installing…';
+
+  const r = await fetch('/api/service/install', { method: 'POST' }).then(r => r.json()).catch(e => ({ error: e.message }));
+  btn.disabled = false;
+  btn.textContent = 'Install Service';
+
+  const output = document.getElementById('service-output');
+  output.style.display = '';
+  output.textContent = r.output || r.error || 'Done';
+
+  if (!r.error) {
+    toast('Service installed successfully', 'success');
+    setTimeout(checkServiceStatus, 2000);
+  } else {
+    toast('Service install failed — try running as Administrator', 'error');
+  }
+});
+
+document.getElementById('uninstall-service-btn').addEventListener('click', async () => {
+  if (!confirm('Uninstall the Windows service? The CMS will no longer auto-start.')) return;
+  const r = await fetch('/api/service/uninstall', { method: 'POST' }).then(r => r.json()).catch(e => ({ error: e.message }));
+  if (!r.error) {
+    toast('Service uninstalled', 'success');
+    setTimeout(checkServiceStatus, 2000);
+  } else {
+    toast('Failed to uninstall: ' + r.error, 'error');
+  }
+});
+
+// ─── Config save helper ───────────────────────────────────────────────────────
+async function saveConfig(partial) {
+  const merged = { ...config, ...partial };
+  const r = await fetch('/api/config', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(merged)
+  }).then(r => r.json());
+  if (r.success) config = r.config;
+  return r;
+}
+
+// ─── Helpers ──────────────────────────────────────────────────────────────────
+function esc(str) {
+  return String(str || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function toast(msg, type = 'info') {
+  const container = document.getElementById('toast-container');
+  const el = document.createElement('div');
+  el.className = `toast toast-${type}`;
+  el.textContent = msg;
+  container.appendChild(el);
+  setTimeout(() => el.remove(), 4000);
+}
+
+init();
+</script>
+</body>
+</html>

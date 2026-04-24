@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Disguise CMS</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    :root {
+      --bg:      #0e0f11;
+      --surface: #161820;
+      --raised:  #1e2028;
+      --border:  #2a2d38;
+      --accent:  #4f8ef7;
+      --success: #3ecf8e;
+      --danger:  #e74c3c;
+      --warning: #f5a623;
+      --text:    #e8eaf0;
+      --muted:   #7a7f93;
+    }
+    html, body { height: 100%; background: var(--bg); color: var(--text);
+      font-family: 'Segoe UI', system-ui, sans-serif; user-select: none; overflow: hidden; }
+
+    /* ── Header ── */
+    .header { background: var(--surface); border-bottom: 1px solid var(--border);
+      padding: 22px 24px 18px; text-align: center; }
+    .logo    { font-size: 10px; font-weight: 700; letter-spacing: 3px;
+      text-transform: uppercase; color: var(--muted); margin-bottom: 4px; }
+    .title   { font-size: 28px; font-weight: 800; letter-spacing: -0.5px; }
+    .title span { color: var(--accent); }
+    .version { font-size: 11px; color: var(--muted); margin-top: 3px; }
+
+    /* ── Status bar ── */
+    .status-bar { padding: 9px; text-align: center; font-size: 13px;
+      font-weight: 700; letter-spacing: 1px; text-transform: uppercase; }
+    .status-bar.idle    { background: rgba(122,127,147,.1); color: var(--muted); }
+    .status-bar.running { background: rgba(62,207,142,.1);  color: var(--success); }
+    .status-bar.error   { background: rgba(231,76,60,.1);   color: var(--danger); }
+    .status-bar.starting{ background: rgba(79,142,247,.1);  color: var(--accent); }
+
+    /* ── Views ── */
+    .view { display: none; flex-direction: column; flex: 1; overflow: hidden; }
+    .view.active { display: flex; }
+
+    /* ── Config form ── */
+    .config-body { padding: 20px 24px; flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 16px; }
+    .field-label { font-size: 10px; font-weight: 700; text-transform: uppercase;
+      letter-spacing: 0.8px; color: var(--muted); margin-bottom: 5px; }
+    .field-row   { display: flex; gap: 8px; }
+    .input { width: 100%; background: var(--surface); border: 1px solid var(--border);
+      border-radius: 6px; color: var(--text); padding: 9px 12px; font-size: 13px;
+      font-family: inherit; outline: none; transition: border-color 0.15s; }
+    .input:focus { border-color: var(--accent); }
+    .input::placeholder { color: var(--muted); }
+    .input.mono { font-family: 'Consolas', monospace; font-size: 12px; }
+    .input-sm { width: 80px; flex-shrink: 0; }
+
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      padding: 9px 16px; border-radius: 6px; border: none; font-size: 13px; font-weight: 600;
+      cursor: pointer; transition: opacity 0.15s; white-space: nowrap; }
+    .btn:active { opacity: 0.75; }
+    .btn:disabled { opacity: 0.35; cursor: not-allowed; }
+    .btn-primary   { background: var(--accent);  color: #fff; }
+    .btn-secondary { background: var(--raised);  color: var(--text); border: 1px solid var(--border); }
+    .btn-ghost     { background: transparent;    color: var(--muted); border: 1px solid var(--border); }
+    .btn-ghost:hover { color: var(--text); background: var(--raised); }
+
+    .error-banner { background: rgba(231,76,60,.1); border: 1px solid rgba(231,76,60,.3);
+      border-radius: 6px; padding: 10px 14px; font-size: 12px; color: var(--danger);
+      display: none; }
+
+    /* ── Start button ── */
+    .start-btn-wrap { padding: 0 24px 20px; }
+    .btn-start { width: 100%; padding: 13px; font-size: 15px; background: var(--accent);
+      color: #fff; border: none; border-radius: 8px; font-weight: 700; cursor: pointer;
+      display: flex; align-items: center; justify-content: center; gap: 10px;
+      transition: opacity 0.15s; letter-spacing: 0.2px; }
+    .btn-start:hover { opacity: 0.88; }
+    .btn-start:disabled { opacity: 0.35; cursor: not-allowed; }
+
+    /* ── Running view ── */
+    .services { flex: 1; padding: 4px 0; }
+    .svc { display: flex; align-items: center; gap: 14px; padding: 11px 24px;
+      border-bottom: 1px solid rgba(255,255,255,.04); font-size: 13px; }
+    .svc-dot { width: 18px; height: 18px; border-radius: 50%; flex-shrink: 0;
+      display: flex; align-items: center; justify-content: center; font-size: 10px; font-weight: 700; }
+    .dot-ok   { background: rgba(62,207,142,.2);  color: var(--success); }
+    .dot-warn { background: rgba(245,166,35,.2);  color: var(--warning); }
+    .dot-err  { background: rgba(231,76,60,.2);   color: var(--danger); }
+    .dot-idle { background: rgba(122,127,147,.15); color: var(--muted); }
+    .svc-name   { flex: 1; color: var(--text); }
+    .svc-detail { font-size: 11px; color: var(--muted); font-family: monospace; }
+
+    .network-block { padding: 12px 24px; border-top: 1px solid var(--border); }
+    .net-label { font-size: 10px; font-weight: 700; text-transform: uppercase;
+      letter-spacing: 0.8px; color: var(--muted); margin-bottom: 6px; }
+    .net-url { font-family: monospace; font-size: 12px; color: var(--accent);
+      padding: 2px 0; cursor: pointer; }
+    .net-url:hover { text-decoration: underline; }
+
+    /* ── Bottom bar ── */
+    .bottom { display: flex; height: 56px; border-top: 1px solid var(--border); flex-shrink: 0; }
+    .btn-launch { flex: 1; background: var(--accent); border: none; color: #fff;
+      font-size: 14px; font-weight: 700; cursor: pointer;
+      display: flex; align-items: center; justify-content: center; gap: 8px; }
+    .btn-launch:hover { opacity: 0.88; }
+    .btn-launch:disabled { opacity: 0.35; cursor: not-allowed; }
+    .btn-settings { width: 56px; background: var(--surface); border: none;
+      border-left: 1px solid var(--border); color: var(--muted); font-size: 18px;
+      cursor: pointer; display: flex; align-items: center; justify-content: center; }
+    .btn-settings:hover { color: var(--text); background: var(--raised); }
+
+    /* ── Spinner ── */
+    .spinner { display: inline-block; width: 13px; height: 13px;
+      border: 2px solid rgba(79,142,247,.3); border-top-color: var(--accent);
+      border-radius: 50%; animation: spin 0.7s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ── Layout ── */
+    .layout { display: flex; flex-direction: column; height: 100vh; }
+    .middle  { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+  </style>
+</head>
+<body>
+<div class="layout">
+
+  <!-- Header -->
+  <div class="header">
+    <div class="logo">disguise</div>
+    <div class="title">Content <span>CMS</span></div>
+    <div class="version">v1.0.0</div>
+  </div>
+
+  <!-- Status bar -->
+  <div class="status-bar idle" id="status-bar">● Not Running</div>
+
+  <!-- Middle -->
+  <div class="middle">
+
+    <!-- ── CONFIG VIEW ─────────────────────────────────────────── -->
+    <div class="view active" id="view-config">
+      <div class="config-body">
+
+        <div id="error-banner" class="error-banner"></div>
+
+        <!-- Port -->
+        <div>
+          <div class="field-label">Server Port</div>
+          <input id="cfg-port" class="input" type="number" min="1024" max="65535"
+            placeholder="3500" value="3500">
+        </div>
+
+        <!-- NAS Path -->
+        <div>
+          <div class="field-label">NAS Storage Path</div>
+          <div class="field-row">
+            <input id="cfg-nas" class="input mono" placeholder="\\NAS\share\content  or  D:\content">
+            <button class="btn btn-secondary" onclick="pickFolder()" style="flex-shrink:0">Browse</button>
+          </div>
+        </div>
+
+        <!-- Director -->
+        <div>
+          <div class="field-label">Disguise Director (optional — can set later)</div>
+          <div class="field-row">
+            <input id="cfg-director-ip"   class="input mono" placeholder="192.168.1.100" style="flex:1">
+            <input id="cfg-director-port" class="input input-sm" placeholder="80" value="80">
+          </div>
+        </div>
+
+      </div>
+
+      <div class="start-btn-wrap">
+        <button class="btn-start" id="btn-start" onclick="startServer()">
+          ▶ &nbsp;Start Server
+        </button>
+      </div>
+    </div>
+
+    <!-- ── RUNNING VIEW ────────────────────────────────────────── -->
+    <div class="view" id="view-running">
+      <div class="services">
+        <div class="svc">
+          <div class="svc-dot dot-ok" id="dot-server">✓</div>
+          <div class="svc-name">HTTP Server</div>
+          <div class="svc-detail" id="det-server">—</div>
+        </div>
+        <div class="svc">
+          <div class="svc-dot dot-ok" id="dot-ws">✓</div>
+          <div class="svc-name">WebSocket</div>
+          <div class="svc-detail" id="det-ws">ready</div>
+        </div>
+        <div class="svc">
+          <div class="svc-dot dot-idle" id="dot-nas">–</div>
+          <div class="svc-name">NAS Storage</div>
+          <div class="svc-detail" id="det-nas">checking…</div>
+        </div>
+        <div class="svc">
+          <div class="svc-dot dot-idle" id="dot-director">–</div>
+          <div class="svc-name">Director</div>
+          <div class="svc-detail" id="det-director">checking…</div>
+        </div>
+      </div>
+
+      <div class="network-block">
+        <div class="net-label">Access from any device</div>
+        <div id="net-urls"></div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Bottom bar -->
+  <div class="bottom">
+    <button class="btn-launch" id="btn-launch" disabled onclick="window.electronAPI.launchWebUI()">
+      Launch Web UI &nbsp;→
+    </button>
+    <button class="btn-settings" id="btn-settings" title="Settings" onclick="showConfig()">⚙</button>
+  </div>
+
+</div>
+<script>
+const api = window.electronAPI;
+let currentPort = 3500;
+let pollTimer   = null;
+
+// ── Init ─────────────────────────────────────────────────────────────────────
+api.getConfig().then(cfg => {
+  if (cfg.serverPort)   document.getElementById('cfg-port').value         = cfg.serverPort;
+  if (cfg.nasPath)      document.getElementById('cfg-nas').value          = cfg.nasPath;
+  if (cfg.directorIp)   document.getElementById('cfg-director-ip').value  = cfg.directorIp;
+  if (cfg.directorPort) document.getElementById('cfg-director-port').value = cfg.directorPort;
+});
+
+api.onStarted(({ port, networkIps }) => {
+  currentPort = port;
+  showRunning(port, networkIps);
+});
+
+api.onError(({ message }) => {
+  showError(message);
+});
+
+// ── Config / Start ────────────────────────────────────────────────────────────
+async function startServer() {
+  const port        = parseInt(document.getElementById('cfg-port').value) || 3500;
+  const nasPath     = document.getElementById('cfg-nas').value.trim();
+  const directorIp  = document.getElementById('cfg-director-ip').value.trim();
+  const directorPort= parseInt(document.getElementById('cfg-director-port').value) || 80;
+
+  const btn = document.getElementById('btn-start');
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner"></span> &nbsp;Starting…';
+
+  setStatus('starting', '● Starting…');
+  hideError();
+
+  await api.startServer({ port, nasPath, directorIp, directorPort });
+  // Response comes via onStarted / onError events
+}
+
+async function pickFolder() {
+  const folder = await api.pickFolder();
+  if (folder) document.getElementById('cfg-nas').value = folder;
+}
+
+// ── Running state ─────────────────────────────────────────────────────────────
+function showRunning(port, networkIps) {
+  setStatus('running', `● Running  —  port ${port}`);
+  document.getElementById('btn-launch').disabled = false;
+  document.getElementById('btn-settings').title  = 'Back to settings';
+
+  // Switch view
+  document.getElementById('view-config').classList.remove('active');
+  document.getElementById('view-running').classList.add('active');
+
+  document.getElementById('det-server').textContent = `port ${port}`;
+
+  // Network URLs
+  const base = (networkIps && networkIps.length ? networkIps : []);
+  const local = `<div class="net-url" onclick="api.launchWebUI()">http://localhost:${port}</div>`;
+  const nets  = base.map(ip =>
+    `<div class="net-url" onclick="api.launchWebUI()">http://${ip}:${port}</div>`
+  ).join('');
+  document.getElementById('net-urls').innerHTML = local + nets;
+
+  // Poll NAS + director
+  if (pollTimer) clearInterval(pollTimer);
+  pollServices(port);
+  pollTimer = setInterval(() => pollServices(port), 10000);
+}
+
+async function pollServices(port) {
+  const base = `http://localhost:${port}`;
+
+  // NAS
+  try {
+    const r = await fetch(`${base}/api/files`).then(r => r.json());
+    if (r.error) {
+      setSvc('nas', 'warn', r.error.includes('not configured') ? 'not configured' : 'inaccessible');
+    } else {
+      setSvc('nas', 'ok', `${r.files.length} file(s), ${r.folders.length} folder(s)`);
+    }
+  } catch { setSvc('nas', 'err', 'unreachable'); }
+
+  // Director
+  try {
+    const r = await fetch(`${base}/api/director/session`).then(r => r.json());
+    if (r.connected) {
+      const name = r.session && r.session.director
+        ? (r.session.director.hostname || r.session.director.name)
+        : 'connected';
+      setSvc('director', 'ok', name);
+    } else {
+      setSvc('director', 'warn', r.error && r.error.includes('not configured') ? 'not configured' : 'offline');
+    }
+  } catch { setSvc('director', 'err', 'unreachable'); }
+}
+
+function setSvc(id, state, detail) {
+  const dot = document.getElementById(`dot-${id}`);
+  const det = document.getElementById(`det-${id}`);
+  const map = { ok: ['dot-ok','✓'], warn: ['dot-warn','!'], err: ['dot-err','✕'], idle: ['dot-idle','–'] };
+  const [cls, sym] = map[state] || map.idle;
+  dot.className = `svc-dot ${cls}`;
+  dot.textContent = sym;
+  if (det) det.textContent = detail;
+}
+
+function showConfig() {
+  document.getElementById('view-running').classList.remove('active');
+  document.getElementById('view-config').classList.add('active');
+  const btn = document.getElementById('btn-start');
+  btn.disabled = false;
+  btn.innerHTML = '▶ &nbsp;Restart Server';
+}
+
+// ── Helpers ───────────────────────────────────────────────────────────────────
+function setStatus(state, text) {
+  const el = document.getElementById('status-bar');
+  el.className = `status-bar ${state}`;
+  el.textContent = text;
+}
+
+function showError(msg) {
+  const el = document.getElementById('error-banner');
+  el.textContent = `Error: ${msg}`;
+  el.style.display = '';
+  setStatus('error', '✕ Error — see above');
+  const btn = document.getElementById('btn-start');
+  btn.disabled = false;
+  btn.innerHTML = '▶ &nbsp;Start Server';
+}
+
+function hideError() {
+  document.getElementById('error-banner').style.display = 'none';
+}
+</script>
+</body>
+</html>

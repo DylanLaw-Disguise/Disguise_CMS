@@ -1,0 +1,2461 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Disguise CMS</title>
+  <link rel="stylesheet" href="style.css">
+  <style>
+    /* ── Shell & Tabs ── */
+    .shell { display: flex; height: calc(100vh - 54px); overflow: hidden; }
+    .tab-nav { width: 120px; flex-shrink: 0; background: var(--surface); border-right: 1px solid var(--border); display: flex; flex-direction: column; padding: 8px 0; gap: 2px; }
+    .tab-btn { background: none; border: none; padding: 10px 6px 9px; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 5px; border-radius: 7px; margin: 0 5px; transition: background 0.15s, color 0.15s; color: var(--muted); text-align: center; }
+    .tab-btn:hover { background: rgba(255,255,255,.04); color: var(--text); }
+    .tab-btn.active { background: rgba(79,142,247,.12); color: var(--accent); }
+    .tab-btn-icon { font-size: 20px; line-height: 1; }
+    .tab-btn-label { font-size: 9px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; line-height: 1.3; }
+    .tab-panels { flex: 1; min-width: 0; overflow: hidden; position: relative; }
+    .tab-panel { display: none; width: 100%; height: 100%; overflow: hidden; }
+    #tab-home.active      { display: flex; flex-direction: column; overflow-y: auto; }
+    #tab-cms.active       { display: grid; grid-template-columns: 290px 1fr; }
+    #tab-timeline.active  { display: flex; flex-direction: column; }
+    #tab-scheduler.active { display: flex; }
+
+    /* ── Home dashboard ── */
+    .hm-wrap { flex: 1; padding: 20px 22px 28px; display: flex; flex-direction: column; gap: 18px; max-width: 900px; width: 100%; margin: 0 auto; box-sizing: border-box; }
+    .hm-hero { display: flex; align-items: center; gap: 14px; padding: 18px 20px; background: linear-gradient(135deg, rgba(79,142,247,.12) 0%, rgba(79,142,247,.04) 100%); border: 1px solid rgba(79,142,247,.2); border-radius: 12px; }
+    .hm-hero-icon { font-size: 36px; line-height: 1; flex-shrink: 0; }
+    .hm-hero-title { font-size: 18px; font-weight: 700; color: var(--text); }
+    .hm-hero-sub { font-size: 12px; color: var(--muted); margin-top: 3px; }
+    .hm-hero-right { margin-left: auto; text-align: right; }
+    .hm-clock { font-size: 22px; font-weight: 700; color: var(--text); font-variant-numeric: tabular-nums; }
+    .hm-date { font-size: 11px; color: var(--muted); margin-top: 1px; }
+
+    .hm-section-title { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.8px; color: var(--muted); margin-bottom: 8px; }
+
+    .hm-stats { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 10px; }
+    .hm-stat { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; display: flex; flex-direction: column; gap: 4px; }
+    .hm-stat-val { font-size: 24px; font-weight: 700; color: var(--text); line-height: 1; font-variant-numeric: tabular-nums; }
+    .hm-stat-val.hm-fps { color: var(--success); }
+    .hm-stat-val.hm-fps.warn { color: var(--warning); }
+    .hm-stat-val.hm-fps.err  { color: var(--danger); }
+    .hm-stat-lbl { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; font-weight: 600; }
+    .hm-stat-sub { font-size: 10px; color: var(--muted); }
+
+    .hm-schedule { display: flex; flex-direction: column; gap: 6px; }
+    .hm-evt { display: flex; align-items: center; gap: 10px; padding: 10px 14px; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; }
+    .hm-evt-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+    .hm-evt-time { font-size: 12px; font-weight: 600; color: var(--accent); font-variant-numeric: tabular-nums; min-width: 70px; flex-shrink: 0; }
+    .hm-evt-track { font-size: 13px; color: var(--text); flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .hm-evt-rep { font-size: 9px; background: var(--border); color: var(--muted); padding: 1px 6px; border-radius: 10px; font-weight: 600; letter-spacing: 0.3px; flex-shrink: 0; }
+    .hm-empty { color: var(--muted); font-size: 12px; padding: 16px; text-align: center; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; }
+
+    .hm-director { display: flex; flex-direction: column; gap: 8px; }
+    .hm-dir-row { display: flex; align-items: center; gap: 8px; padding: 10px 14px; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; font-size: 12px; }
+    .hm-dir-label { color: var(--muted); flex-shrink: 0; min-width: 80px; }
+    .hm-dir-val { color: var(--text); font-family: monospace; flex: 1; }
+    .hm-dir-status { font-size: 10px; font-weight: 700; padding: 2px 8px; border-radius: 10px; flex-shrink: 0; }
+    .hm-dir-status.ok  { background: rgba(62,207,142,.15); color: var(--success); }
+    .hm-dir-status.err { background: rgba(231,76,60,.15);  color: var(--danger); }
+
+    /* ── Layout ── */
+    .app { display: contents; }
+
+    /* ── NAS sidebar ── */
+    .nas-panel { display: flex; flex-direction: column; overflow: hidden; background: var(--surface); border-right: 1px solid var(--border); }
+    .nas-head { display: flex; align-items: center; gap: 5px; padding: 8px 10px; border-bottom: 1px solid var(--border); flex-shrink: 0; }
+    .nas-title { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.8px; color: var(--muted); }
+    .nas-head .input { font-size: 11px; padding: 4px 8px; width: 90px; }
+
+    .breadcrumb { padding: 5px 12px; font-size: 10px; font-family: monospace; color: var(--muted); border-bottom: 1px solid var(--border); background: var(--bg); display: flex; align-items: center; gap: 3px; flex-wrap: wrap; flex-shrink: 0; min-height: 26px; }
+    .crumb { cursor: pointer; color: var(--accent); } .crumb:hover { text-decoration: underline; }
+    .crumb-sep { color: var(--border); }
+
+    .new-folder-bar { display: none; padding: 6px 10px; border-bottom: 1px solid var(--border); flex-shrink: 0; }
+    .new-folder-bar.open { display: flex; gap: 5px; }
+    .new-folder-bar .input { flex: 1; font-size: 11px; padding: 5px 8px; }
+
+    /* ── File grid ── */
+    .file-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(82px, 1fr)); gap: 5px; padding: 8px; overflow-y: auto; align-content: start; flex: 1; min-height: 0; }
+    .dg-grid { grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 8px; padding: 8px 14px 14px; }
+
+    .file-card { border-radius: 7px; border: 2px solid transparent; cursor: pointer; transition: border-color 0.45s, background 0.12s; overflow: hidden; background: var(--bg); position: relative; user-select: none; }
+    .file-card:hover { border-color: var(--border); }
+    .file-card.selected { border-color: var(--accent); background: rgba(79,142,247,.1); }
+    .file-card.folder-card:hover { border-color: rgba(245,166,35,.4); }
+    .file-card.on-server { border-color: rgba(62,207,142,.5); }
+    .file-card.not-on-server { border-color: rgba(245,166,35,.32); }
+    .file-card.needs-conversion { border-color: rgba(255,50,180,.65); }
+    .file-card.needs-conversion .card-ext { background: rgba(255,50,180,.55); color: #fff; }
+
+    /* ── Convert confirm modal ── */
+    .conv-modal { position: fixed; inset: 0; z-index: 500; display: none; align-items: center; justify-content: center; }
+    .conv-modal.open { display: flex; }
+    .conv-modal-overlay { position: absolute; inset: 0; background: rgba(0,0,0,.65); }
+    .conv-modal-sheet { position: relative; z-index: 1; background: var(--surface); border-radius: 14px; width: min(92vw, 400px); overflow: hidden; box-shadow: 0 24px 64px rgba(0,0,0,.5); border: 1px solid var(--border); }
+    .conv-modal-head { padding: 18px 20px 12px; border-bottom: 1px solid var(--border); }
+    .conv-modal-title { font-size: 15px; font-weight: 700; color: var(--text); margin-bottom: 4px; }
+    .conv-modal-file { font-size: 11px; color: var(--muted); font-family: monospace; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .conv-modal-body { padding: 14px 20px; font-size: 13px; color: var(--muted); line-height: 1.6; }
+    .conv-modal-footer { padding: 10px 16px 16px; display: flex; gap: 10px; justify-content: flex-end; }
+    .action-row-mobile { display: none; }
+
+    .card-thumb { width: 100%; aspect-ratio: 16/9; display: flex; align-items: center; justify-content: center; background: #0a0b0d; overflow: hidden; position: relative; }
+    .card-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .card-thumb-vid { background: linear-gradient(145deg, #0d0e11 0%, #13151b 100%); }
+    .card-thumb-folder { background: rgba(245,166,35,.07); }
+    .card-play { font-size: 20px; color: rgba(255,255,255,.25); }
+    .card-folder-icon { font-size: 30px; }
+    .card-ext { position: absolute; bottom: 3px; right: 4px; font-size: 8px; font-weight: 700; background: rgba(0,0,0,.65); color: rgba(255,255,255,.5); padding: 1px 4px; border-radius: 3px; text-transform: uppercase; letter-spacing: 0.4px; }
+    .card-check { position: absolute; top: 4px; left: 4px; width: 16px; height: 16px; border-radius: 50%; background: var(--accent); display: none; align-items: center; justify-content: center; font-size: 9px; color: #fff; font-weight: 800; box-shadow: 0 1px 4px rgba(0,0,0,.5); }
+    .file-card.selected .card-check { display: flex; }
+
+    .card-info { padding: 5px 6px 7px; }
+    .card-name { font-size: 10px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text); font-weight: 500; line-height: 1.35; }
+    .card-meta { font-size: 9px; color: var(--muted); margin-top: 1px; }
+
+    /* ── Upload zone ── */
+    .upload-wrap { border-top: 1px solid var(--border); flex-shrink: 0; padding: 7px 8px 6px; }
+    .drop-zone { border: 1.5px dashed var(--border); border-radius: 6px; padding: 7px 10px; text-align: center; cursor: pointer; font-size: 11px; color: var(--muted); transition: all 0.2s; position: relative; line-height: 1.4; }
+    .drop-zone:hover, .drop-zone.drag-over { border-color: var(--accent); color: var(--accent); background: rgba(79,142,247,.04); }
+    .drop-zone input[type="file"] { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+    .upload-queue { display: flex; flex-direction: column; gap: 3px; margin-top: 5px; max-height: 110px; overflow-y: auto; }
+    .upload-item { display: flex; align-items: center; gap: 7px; padding: 4px 8px; background: var(--bg); border: 1px solid var(--border); border-radius: 5px; font-size: 11px; }
+    .upload-item-name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .upload-size { color: var(--muted); flex-shrink: 0; font-size: 10px; }
+    .progress-bar { height: 2px; background: var(--border); border-radius: 2px; overflow: hidden; margin-top: 3px; }
+    .progress-fill { height: 100%; background: var(--accent); border-radius: 2px; transition: width 0.2s; }
+    .progress-fill.done  { background: var(--success); }
+    .progress-fill.error { background: var(--danger); }
+
+    .nas-foot { padding: 4px 12px 5px; border-top: 1px solid var(--border); font-size: 10px; font-family: monospace; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex-shrink: 0; }
+
+    /* ── Main area ── */
+    .main-area { display: flex; flex-direction: column; overflow: hidden; }
+
+    /* ── Action bar ── */
+    .action-bar { background: var(--surface); border-bottom: 1px solid var(--border); padding: 8px 12px; display: flex; flex-direction: column; gap: 7px; flex-shrink: 0; }
+    .action-row { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+    .action-label { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.6px; color: var(--muted); white-space: nowrap; flex-shrink: 0; }
+    .action-sep { width: 1px; height: 18px; background: var(--border); flex-shrink: 0; }
+    .target-input { flex: 1; min-width: 200px; font-size: 11px; padding: 5px 10px; font-family: monospace; }
+
+    /* ── Transfer progress ── */
+    .tx-header { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); }
+    .tx-file { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; margin-right: 8px; }
+    .tx-bar-wrap { height: 4px; background: var(--border); border-radius: 2px; overflow: hidden; margin-top: 3px; }
+    .tx-bar { height: 100%; background: var(--accent); border-radius: 2px; transition: width 0.3s; }
+    .tx-bar.done { background: var(--success); }
+
+    /* ── Log ── */
+    .log-wrap { background: var(--bg); border: 1px solid var(--border); border-radius: 6px; overflow: hidden; max-height: 130px; display: flex; flex-direction: column; }
+    .log-head { padding: 4px 10px; border-bottom: 1px solid var(--border); font-size: 10px; font-weight: 700; letter-spacing: 0.7px; text-transform: uppercase; color: var(--muted); display: flex; justify-content: space-between; align-items: center; flex-shrink: 0; }
+    .log-body { flex: 1; overflow-y: auto; padding: 6px 10px; font-family: 'Consolas', monospace; font-size: 11px; }
+    .log-line { padding: 1px 0; }
+    .log-info { color: var(--text); } .log-success { color: var(--success); } .log-error { color: var(--danger); } .log-warn { color: var(--warning); } .log-muted { color: var(--muted); }
+
+    /* ── Disguise header ── */
+    .dg-head { display: flex; align-items: center; gap: 7px; padding: 7px 14px 5px; flex-shrink: 0; }
+    .dg-title { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.8px; color: var(--muted); }
+    .count-pill { font-size: 10px; background: var(--border); color: var(--muted); padding: 1px 7px; border-radius: 10px; font-weight: 600; }
+
+    /* ── Status bar ── */
+    .status-bar { display: flex; align-items: center; gap: 10px; padding: 5px 16px; background: var(--surface); border-top: 1px solid var(--border); font-size: 11px; color: var(--muted); flex-shrink: 0; }
+    .s-sep { width: 1px; height: 12px; background: var(--border); }
+    .sel-pill { font-size: 11px; color: var(--accent); font-weight: 600; }
+
+    @media (max-width: 680px) {
+      #tab-cms.active { grid-template-columns: 1fr; grid-template-rows: 1fr auto; }
+      .nas-panel { border-right: none; border-bottom: 1px solid var(--border); }
+      .main-area { overflow: visible; flex-shrink: 0; }
+      .action-bar { padding: 8px 10px; gap: 5px; }
+      .action-row-desktop { display: none !important; }
+      .action-row-mobile { display: flex !important; }
+      .dg-head, #target-list, .status-bar { display: none !important; }
+      #log-wrap { display: none !important; }
+      #tx-progress-wrap { margin-top: 0; }
+      .drop-zone { padding: 8px 10px; }
+      .nas-head .input { width: 70px; }
+    }
+
+    /* ── Layers panel ── */
+    .ly-shell { display: flex; flex: 1; overflow: hidden; min-height: 0; }
+    .ly-sidebar { width: 220px; flex-shrink: 0; background: var(--surface); border-right: 1px solid var(--border); display: flex; flex-direction: column; overflow: hidden; }
+    .ly-sidebar-head { display: flex; align-items: center; gap: 6px; padding: 8px 10px; border-bottom: 1px solid var(--border); flex-shrink: 0; }
+    .ly-sidebar-title { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.8px; color: var(--muted); flex: 1; }
+    .ly-track-list { flex: 1; overflow-y: auto; padding: 6px; display: flex; flex-direction: column; gap: 2px; }
+    .ly-sidebar-foot { padding: 8px; border-top: 1px solid var(--border); flex-shrink: 0; }
+    .ly-dup-form { padding: 8px; border-top: 1px solid var(--border); background: var(--bg); flex-shrink: 0; }
+    .ly-track-item { display: flex; align-items: center; gap: 6px; padding: 10px 10px; border-radius: 8px; border: 1px solid transparent; cursor: pointer; transition: background 0.12s, border-color 0.12s; touch-action: manipulation; }
+    .ly-track-item:hover { background: rgba(255,255,255,.04); }
+    .ly-track-item.active { background: rgba(79,142,247,.1); border-color: rgba(79,142,247,.25); }
+    .ly-track-item.template-track { border-color: rgba(124,92,248,.2); background: rgba(124,92,248,.05); }
+    .ly-track-item.template-track:hover { background: rgba(124,92,248,.1); }
+    .ly-track-item.bin-track { border-color: rgba(231,76,60,.3); background: rgba(231,76,60,.06); }
+    .ly-track-item.bin-track:hover { background: rgba(231,76,60,.12); }
+    .ly-track-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--border); flex-shrink: 0; }
+    .ly-track-item.template-track .ly-track-dot { background: var(--accent2); }
+    .ly-track-item.bin-track .ly-track-dot { background: var(--danger); }
+    .ly-track-item.active .ly-track-dot { background: var(--accent); }
+    .ly-track-name-label { flex: 1; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .ly-track-item.bin-track .ly-track-name-label { color: var(--danger); opacity: 0.8; }
+    .ly-template-badge { font-size: 9px; background: rgba(124,92,248,.2); color: var(--accent2); padding: 1px 6px; border-radius: 4px; font-weight: 600; letter-spacing: 0.3px; flex-shrink: 0; }
+    .ly-bin-badge { font-size: 9px; background: rgba(231,76,60,.2); color: var(--danger); padding: 1px 6px; border-radius: 4px; font-weight: 600; letter-spacing: 0.3px; flex-shrink: 0; }
+    .ly-track-del { font-size: 14px; color: var(--muted); background: none; border: none; cursor: pointer; padding: 4px 7px; border-radius: 4px; line-height: 1; flex-shrink: 0; touch-action: manipulation; }
+    .ly-track-del:hover { color: var(--danger); background: rgba(231,76,60,.1); }
+    .ly-main { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+    .ly-empty { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; color: var(--muted); }
+    .ly-track-header { display: flex; align-items: center; gap: 8px; padding: 10px 16px; border-bottom: 1px solid var(--border); flex-shrink: 0; background: var(--surface); min-height: 50px; }
+    .ly-track-name-display { font-size: 15px; font-weight: 600; color: var(--text); }
+    .ly-track-name-edit { font-size: 14px; padding: 6px 10px; width: 200px; }
+    .ly-layers-wrap { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
+    /* ── Layer cards (thumbnail design) ── */
+    .ly-layer-card { display: flex; align-items: center; gap: 12px; padding: 10px 12px; background: var(--surface); border: 1.5px solid var(--border); border-radius: 10px; cursor: pointer; transition: border-color 0.15s, background 0.15s; touch-action: manipulation; }
+    .ly-layer-card:hover, .ly-layer-card:active { border-color: var(--accent); background: rgba(79,142,247,.05); }
+    .ly-layer-card.has-media { border-color: rgba(62,207,142,.3); }
+    .ly-layer-thumb { width: 80px; height: 45px; border-radius: 6px; overflow: hidden; background: var(--bg); flex-shrink: 0; display: flex; align-items: center; justify-content: center; }
+    .ly-layer-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .ly-layer-thumb-icon { font-size: 22px; opacity: 0.3; }
+    .ly-layer-info { flex: 1; min-width: 0; }
+    .ly-layer-card-name { font-size: 13px; font-weight: 600; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .ly-layer-card-media { font-size: 11px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-top: 2px; }
+    .ly-layer-card-media.assigned { color: var(--success); }
+    .ly-layer-change-btn { flex-shrink: 0; font-size: 12px; padding: 6px 12px; border-radius: 7px; background: var(--border); color: var(--text); border: none; cursor: pointer; touch-action: manipulation; transition: background 0.12s; }
+    .ly-layer-change-btn:hover { background: var(--accent); color: #fff; }
+    .ly-apply-bar { padding: 12px 16px; border-top: 1px solid var(--border); flex-shrink: 0; display: flex; align-items: center; gap: 10px; background: var(--surface); }
+    .ly-log-bar { flex-shrink: 0; border-top: 1px solid var(--border); background: var(--bg); max-height: 100px; display: flex; flex-direction: column; }
+    .ly-log-head { padding: 4px 12px; border-bottom: 1px solid var(--border); font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.7px; color: var(--muted); display: flex; justify-content: space-between; align-items: center; flex-shrink: 0; }
+    .ly-log-body { flex: 1; overflow-y: auto; padding: 5px 12px; font-family: 'Consolas', monospace; font-size: 11px; }
+    /* ── Media picker modal ── */
+    .ly-picker-modal { position: fixed; inset: 0; z-index: 500; display: none; align-items: center; justify-content: center; }
+    .ly-picker-modal.open { display: flex; }
+    .ly-picker-overlay { position: absolute; inset: 0; background: rgba(0,0,0,.65); }
+    .ly-picker-sheet { position: relative; z-index: 1; background: var(--surface); border-radius: 14px; width: min(92vw, 720px); max-height: 82vh; display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 24px 64px rgba(0,0,0,.5); }
+    .ly-picker-head { display: flex; align-items: center; gap: 10px; padding: 14px 16px; border-bottom: 1px solid var(--border); flex-shrink: 0; }
+    .ly-picker-title { font-size: 14px; font-weight: 600; flex: 1; }
+    .ly-picker-subtitle { font-size: 11px; color: var(--muted); }
+    .ly-picker-close { background: none; border: none; font-size: 20px; color: var(--muted); cursor: pointer; padding: 4px 8px; border-radius: 6px; touch-action: manipulation; line-height: 1; }
+    .ly-picker-close:hover { color: var(--text); background: var(--border); }
+    .ly-picker-grid { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 8px; padding: 12px; align-content: start; }
+    .ly-picker-card { border-radius: 8px; border: 2px solid transparent; cursor: pointer; overflow: hidden; background: var(--bg); transition: border-color 0.12s, transform 0.1s; touch-action: manipulation; }
+    .ly-picker-card:hover { border-color: var(--border); }
+    .ly-picker-card:active { transform: scale(0.97); }
+    .ly-picker-card.selected { border-color: var(--accent); background: rgba(79,142,247,.1); }
+    .ly-picker-thumb { width: 100%; aspect-ratio: 16/9; overflow: hidden; background: #0a0b0d; display: flex; align-items: center; justify-content: center; position: relative; }
+    .ly-picker-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .ly-picker-thumb-icon { font-size: 28px; opacity: 0.25; }
+    .ly-picker-check { position: absolute; top: 4px; right: 4px; width: 20px; height: 20px; border-radius: 50%; background: var(--accent); color: #fff; font-size: 11px; font-weight: 800; display: flex; align-items: center; justify-content: center; }
+    .ly-picker-name { padding: 5px 7px 7px; font-size: 10px; font-weight: 500; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.3; }
+    /* ── Mobile / iPad responsive ── */
+    @media (max-width: 768px) {
+      #tab-timeline.active { overflow: hidden; }
+      .ly-shell { flex-direction: column; }
+      .ly-sidebar { width: 100%; height: auto; border-right: none; border-bottom: 1px solid var(--border); flex-direction: column; }
+      .ly-sidebar-head { padding: 8px 12px; }
+      .ly-track-list { flex-direction: row; flex: none; overflow-x: auto; overflow-y: hidden; -webkit-overflow-scrolling: touch; padding: 8px 10px; gap: 6px; flex-wrap: nowrap; scrollbar-width: none; }
+      .ly-track-list::-webkit-scrollbar { display: none; }
+      .ly-track-item { flex-shrink: 0; padding: 8px 14px; border-radius: 20px; min-height: 38px; }
+      .ly-track-name-label { max-width: 110px; }
+      .ly-dup-form { border-top: 1px solid var(--border); }
+      .ly-sidebar-foot { padding: 6px 10px; }
+      .ly-sidebar-foot .btn { padding: 8px 16px; font-size: 13px; width: auto !important; }
+      .ly-main { min-height: 0; flex: 1; }
+      .ly-layers-wrap { padding: 10px; gap: 8px; }
+      .ly-layer-card { padding: 10px; gap: 10px; }
+      .ly-layer-thumb { width: 72px; height: 40px; }
+      .ly-layer-card-name { font-size: 14px; }
+      .ly-layer-change-btn { padding: 8px 14px; font-size: 13px; }
+      .ly-apply-bar { padding: 12px; }
+      .ly-apply-bar .btn { flex: 1; justify-content: center; padding: 12px; font-size: 14px; }
+      .ly-log-bar { max-height: 80px; }
+      .ly-picker-modal { align-items: flex-end; }
+      .ly-picker-sheet { width: 100%; border-radius: 18px 18px 0 0; max-height: 88vh; }
+      .ly-picker-grid { grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 6px; padding: 10px; }
+      .ly-track-header { padding: 10px 14px; }
+      .ly-track-name-display { font-size: 16px; }
+      .ly-track-name-edit { width: 160px; font-size: 14px; }
+    }
+    @media (max-width: 430px) {
+      .ly-picker-grid { grid-template-columns: repeat(auto-fill, minmax(90px, 1fr)); }
+      .ly-layer-thumb { width: 60px; height: 34px; }
+    }
+
+    /* ── Scheduler ────────────────────────────────────────────────────────────── */
+    .sc-shell { display: flex; width: 100%; height: 100%; overflow: hidden; }
+    .sc-cal { flex: 1; display: flex; flex-direction: column; overflow: hidden; min-width: 0; }
+    .sc-nav { display: flex; align-items: center; gap: 6px; padding: 8px 14px; border-bottom: 1px solid var(--border); flex-shrink: 0; background: var(--surface); }
+    .sc-nav-label { font-size: 13px; font-weight: 600; flex: 1; text-align: center; }
+    .sc-day-headers { display: flex; border-bottom: 1px solid var(--border); flex-shrink: 0; background: var(--surface); }
+    .sc-gutter-head { width: 52px; flex-shrink: 0; border-right: 1px solid var(--border); }
+    .sc-day-head { flex: 1; text-align: center; padding: 5px 0 4px; border-left: 1px solid var(--border); }
+    .sc-day-name { font-size: 10px; text-transform: uppercase; letter-spacing: .5px; color: var(--muted); }
+    .sc-day-num { font-size: 15px; line-height: 1.5; color: var(--text); }
+    .sc-today .sc-day-name { color: var(--accent); }
+    .sc-today-num { background: var(--accent); color: #fff; border-radius: 50%; width: 26px; height: 26px; display: inline-flex; align-items: center; justify-content: center; font-weight: 700; font-size: 13px; }
+    .sc-scroll { flex: 1; overflow-y: auto; overflow-x: hidden; }
+    .sc-grid { display: flex; min-height: 1920px; position: relative; }
+    .sc-gutter { width: 52px; flex-shrink: 0; position: relative; border-right: 1px solid var(--border); }
+    .sc-time-lbl { position: absolute; right: 8px; font-size: 10px; color: var(--muted); transform: translateY(-50%); white-space: nowrap; user-select: none; }
+    .sc-cols { flex: 1; display: flex; position: relative; }
+    .sc-col { flex: 1; border-left: 1px solid var(--border); position: relative; }
+    .sc-grid-line { position: absolute; left: 0; right: 0; height: 1px; background: rgba(255,255,255,.06); pointer-events: none; }
+    .sc-grid-line.sc-half { background: rgba(255,255,255,.025); }
+    .sc-now-line { position: absolute; height: 2px; background: #ff4d4d; pointer-events: none; z-index: 5; }
+    .sc-now-line::before { content: ''; position: absolute; left: -4px; top: -3px; width: 8px; height: 8px; border-radius: 50%; background: #ff4d4d; }
+    .sc-event { position: absolute; left: 2px; right: 2px; border-radius: 5px; overflow: hidden; z-index: 2; box-shadow: 0 1px 4px rgba(0,0,0,.4); }
+    .sc-evt-body { padding: 3px 6px; cursor: grab; height: calc(100% - 8px); overflow: hidden; }
+    .sc-evt-body:active { cursor: grabbing; }
+    .sc-evt-title { font-size: 11px; font-weight: 700; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .sc-evt-time { font-size: 10px; color: rgba(255,255,255,.8); white-space: nowrap; }
+    .sc-evt-rep { opacity: .7; }
+    .sc-resize-handle { position: absolute; bottom: 0; left: 0; right: 0; height: 8px; cursor: s-resize; background: rgba(0,0,0,.2); border-radius: 0 0 5px 5px; }
+    .sc-ghost { position: absolute; left: 2px; right: 2px; border-radius: 5px; border: 2px dashed; pointer-events: none; z-index: 10; }
+    .sc-tracks { width: 210px; flex-shrink: 0; border-left: 1px solid var(--border); display: flex; flex-direction: column; background: var(--surface); }
+    .sc-tracks-head { display: flex; align-items: center; justify-content: space-between; padding: 8px 12px; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .6px; border-bottom: 1px solid var(--border); flex-shrink: 0; color: var(--muted); }
+    .sc-track-list { flex: 1; overflow-y: auto; padding: 8px; }
+    .sc-track-chip { display: flex; align-items: center; gap: 8px; padding: 7px 10px; border-radius: 6px; background: var(--bg); border: 1px solid var(--border); font-size: 12px; cursor: grab; margin-bottom: 4px; user-select: none; transition: border-color .15s; }
+    .sc-track-chip:hover { border-color: var(--accent); }
+    .sc-track-chip:active { opacity: .7; cursor: grabbing; }
+    .sc-track-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+    .sc-track-empty { color: var(--muted); font-size: 12px; padding: 16px; text-align: center; line-height: 1.7; }
+    .sc-modal { position: fixed; inset: 0; z-index: 600; display: none; align-items: center; justify-content: center; }
+    .sc-modal.open { display: flex; }
+    .sc-modal-overlay { position: absolute; inset: 0; background: rgba(0,0,0,.65); }
+    .sc-modal-box { position: relative; z-index: 1; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; width: min(90vw,320px); padding: 20px; box-shadow: 0 8px 32px rgba(0,0,0,.45); }
+    .sc-modal-track { font-size: 15px; font-weight: 700; margin-bottom: 3px; }
+    .sc-modal-time { font-size: 12px; color: var(--muted); margin-bottom: 16px; }
+    .sc-modal-lbl { font-size: 11px; text-transform: uppercase; letter-spacing: .5px; color: var(--muted); margin-bottom: 8px; }
+    .sc-modal-repeat { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 20px; }
+    .sc-modal-repeat label { display: flex; align-items: center; gap: 5px; font-size: 12px; cursor: pointer; }
+    .sc-modal-footer { display: flex; gap: 8px; justify-content: flex-end; }
+  </style>
+</head>
+<body>
+
+<header class="header">
+  <div class="header-logo">disguise <span>CMS</span></div>
+  <div class="header-sep"></div>
+  <div id="director-badge" class="badge badge-disconnected">Director offline</div>
+  <div id="ws-badge" class="badge badge-disconnected" style="margin-left:6px">Offline</div>
+  <div style="margin-left:auto"><a href="/admin.html" class="btn btn-ghost btn-sm" style="text-decoration:none">⚙ Admin</a></div>
+</header>
+
+<div class="shell">
+
+<!-- ── Tab nav ── -->
+<nav class="tab-nav">
+  <button class="tab-btn active" data-tab="home">
+    <span class="tab-btn-icon">🏠</span>
+    <span class="tab-btn-label">Home</span>
+  </button>
+  <button class="tab-btn" data-tab="cms">
+    <span class="tab-btn-icon">📦</span>
+    <span class="tab-btn-label">Content<br>Mgmt</span>
+  </button>
+  <button class="tab-btn" data-tab="timeline">
+    <span class="tab-btn-icon">🎬</span>
+    <span class="tab-btn-label">Layers</span>
+  </button>
+  <button class="tab-btn" data-tab="scheduler">
+    <span class="tab-btn-icon">📅</span>
+    <span class="tab-btn-label">Scheduler</span>
+  </button>
+</nav>
+
+<!-- ── Tab panels ── -->
+<div class="tab-panels">
+
+<!-- ═══ Home tab ═══ -->
+<div id="tab-home" class="tab-panel active">
+  <div class="hm-wrap">
+
+    <!-- Hero / welcome -->
+    <div class="hm-hero">
+      <div class="hm-hero-icon">🎬</div>
+      <div>
+        <div class="hm-hero-title" id="hm-hostname">Disguise CMS</div>
+        <div class="hm-hero-sub" id="hm-hero-sub">Loading…</div>
+      </div>
+      <div class="hm-hero-right">
+        <div class="hm-clock" id="hm-clock">--:--:--</div>
+        <div class="hm-date" id="hm-date"></div>
+      </div>
+    </div>
+
+    <!-- Live stats -->
+    <div>
+      <div class="hm-section-title">Live Stats</div>
+      <div class="hm-stats">
+        <div class="hm-stat">
+          <div class="hm-stat-val hm-fps" id="hm-fps">--</div>
+          <div class="hm-stat-lbl">FPS</div>
+          <div class="hm-stat-sub" id="hm-fps-sub">Connecting…</div>
+        </div>
+        <div class="hm-stat">
+          <div class="hm-stat-val" id="hm-file-count">--</div>
+          <div class="hm-stat-lbl">NAS Files</div>
+          <div class="hm-stat-sub" id="hm-video-count">-- videos</div>
+        </div>
+        <div class="hm-stat">
+          <div class="hm-stat-val" id="hm-evt-count">--</div>
+          <div class="hm-stat-lbl">Scheduled (24h)</div>
+          <div class="hm-stat-sub" id="hm-evt-sub">upcoming</div>
+        </div>
+        <div class="hm-stat">
+          <div class="hm-stat-val" id="hm-dir-stat">--</div>
+          <div class="hm-stat-lbl">Director</div>
+          <div class="hm-stat-sub" id="hm-dir-sub">Not configured</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Next 24h schedule -->
+    <div>
+      <div class="hm-section-title">Next 24 Hours</div>
+      <div id="hm-schedule" class="hm-schedule">
+        <div class="hm-empty">Loading schedule…</div>
+      </div>
+    </div>
+
+    <!-- Director connection -->
+    <div>
+      <div class="hm-section-title">Director Connection</div>
+      <div class="hm-director">
+        <div class="hm-dir-row">
+          <span class="hm-dir-label">Host</span>
+          <span class="hm-dir-val" id="hm-dir-host">Not configured</span>
+          <span class="hm-dir-status err" id="hm-dir-badge">—</span>
+        </div>
+        <div class="hm-dir-row">
+          <span class="hm-dir-label">NAS Path</span>
+          <span class="hm-dir-val" id="hm-nas-path" style="font-size:11px">—</span>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div><!-- /#tab-home -->
+
+<!-- ═══ Content Management tab ═══ -->
+<div id="tab-cms" class="tab-panel">
+<div class="app">
+
+  <!-- ── NAS Panel ── -->
+  <aside class="nas-panel">
+    <div class="nas-head">
+      <span class="nas-title">NAS</span>
+      <span id="sel-pill" class="sel-pill" style="display:none"></span>
+      <div style="flex:1"></div>
+      <input id="lib-search" class="input" placeholder="Filter…">
+      <button class="btn btn-ghost btn-sm btn-icon" id="refresh-btn" title="Refresh">↻</button>
+      <button class="btn btn-ghost btn-sm btn-icon" title="New folder" onclick="toggleNewFolder()">📁+</button>
+      <button class="btn btn-danger btn-sm" id="del-selected-btn" style="display:none" title="Delete selected">✕</button>
+    </div>
+
+    <div class="breadcrumb" id="breadcrumb">
+      <span class="crumb" data-path="">⌂ root</span>
+    </div>
+
+    <div class="new-folder-bar" id="new-folder-bar">
+      <input id="new-folder-name" class="input" placeholder="folder name">
+      <button class="btn btn-success btn-sm" onclick="createFolder()">✓</button>
+      <button class="btn btn-ghost btn-sm" onclick="toggleNewFolder()">✕</button>
+    </div>
+
+    <div class="file-grid" id="lib-grid">
+      <div class="empty-state" style="grid-column:1/-1">
+        <div class="empty-state-icon">📂</div>
+        <div class="empty-state-text">Configure NAS in Admin</div>
+      </div>
+    </div>
+
+    <div class="upload-wrap">
+      <div class="drop-zone" id="drop-zone">
+        <input type="file" id="file-input" multiple>
+        ↑ Drop files · uploading to <span id="drop-subfolder" style="color:var(--accent)">root</span>
+      </div>
+      <div class="upload-queue" id="upload-queue"></div>
+    </div>
+
+    <div class="nas-foot" id="nas-path-label">—</div>
+  </aside>
+
+  <!-- ── Main area ── -->
+  <main class="main-area">
+
+    <!-- Action bar -->
+    <div class="action-bar">
+      <div class="action-row action-row-desktop">
+        <span class="action-label">Target</span>
+        <input id="target-path" class="input target-input" placeholder="\\MACHINE\d3 Projects\project\objects\VideoFile">
+        <button id="autodetect-target-btn" class="btn btn-secondary btn-sm">Auto-detect</button>
+        <div class="action-sep"></div>
+        <button id="push-selected-btn" class="btn btn-primary btn-sm" disabled onclick="startTransfer(false)">⇄ Push Selected</button>
+        <button id="push-all-btn" class="btn btn-secondary btn-sm" onclick="startTransfer(true)">⇄ Push All</button>
+        <button id="stop-btn" class="btn btn-danger btn-sm" style="display:none" onclick="stopTransfer()">✕ Stop</button>
+        <span id="transfer-sel" class="text-xs text-muted"></span>
+        <div style="flex:1"></div>
+        <label style="display:flex;align-items:center;gap:4px;font-size:11px;cursor:pointer;color:var(--muted)">
+          <input type="checkbox" id="show-log-cb" style="margin:0"> Log
+        </label>
+      </div>
+      <!-- Mobile quick-action row -->
+      <div class="action-row action-row-mobile" style="gap:8px">
+        <button class="btn btn-secondary" style="flex:1;justify-content:center" onclick="runAutoDetect()">🔍 Detect Path</button>
+        <button class="btn btn-primary" style="flex:1;justify-content:center" onclick="startTransfer(true)">⇄ Push All</button>
+        <button id="stop-btn-mobile" class="btn btn-danger" style="display:none" onclick="stopTransfer()">✕</button>
+        <label class="btn btn-secondary" for="file-input" style="cursor:pointer;margin:0;flex-shrink:0">📤</label>
+      </div>
+
+      <div id="conv-progress-wrap" style="display:none">
+        <div class="tx-header">
+          <span id="conv-file" class="tx-file" style="color:var(--warning)"></span>
+          <span id="conv-count" style="color:var(--warning)"></span>
+        </div>
+        <div class="tx-bar-wrap"><div class="tx-bar" id="conv-bar" style="width:0%;background:var(--warning)"></div></div>
+      </div>
+
+      <div id="tx-progress-wrap" style="display:none">
+        <div class="tx-header">
+          <span id="tx-file" class="tx-file"></span>
+          <span id="tx-count"></span>
+        </div>
+        <div class="tx-bar-wrap"><div class="tx-bar" id="tx-bar" style="width:0%"></div></div>
+      </div>
+
+      <div id="log-wrap" class="log-wrap" style="display:none">
+        <div class="log-head">Transfer Log <button class="btn btn-ghost btn-sm" onclick="clearLog()">Clear</button></div>
+        <div class="log-body" id="log-body">
+          <div class="log-line log-muted" style="font-style:italic">Waiting for transfer…</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Disguise machine header -->
+    <div class="dg-head">
+      <span class="dg-title">Disguise Machine</span>
+      <span id="dg-count" class="count-pill" style="display:none"></span>
+      <div style="flex:1"></div>
+      <button class="btn btn-ghost btn-sm btn-icon" id="refresh-target-btn" title="Refresh">↻</button>
+    </div>
+
+    <!-- Disguise file grid -->
+    <div class="file-grid dg-grid" id="target-list">
+      <div class="empty-state" style="grid-column:1/-1">
+        <div class="empty-state-icon">📡</div>
+        <div class="empty-state-text">Set a target path above and click ↻</div>
+      </div>
+    </div>
+
+    <!-- Status bar -->
+    <div class="status-bar">
+      <span id="foot-director">Director: —</span>
+      <div class="s-sep"></div>
+      <span id="foot-files">Files: —</span>
+      <div class="s-sep"></div>
+      <span id="foot-path">Path: /</span>
+      <div style="flex:1"></div>
+      <span id="foot-access" class="text-xs"></span>
+    </div>
+
+  </main>
+</div><!-- /.app -->
+</div><!-- /#tab-cms -->
+
+<!-- ═══ Layers tab ═══ -->
+<div id="tab-timeline" class="tab-panel">
+
+  <div class="ly-shell">
+
+    <!-- Left sidebar: track list -->
+    <aside class="ly-sidebar">
+      <div class="ly-sidebar-head">
+        <span class="ly-sidebar-title">Tracks</span>
+        <button class="btn btn-ghost btn-sm btn-icon" onclick="fetchTracks()" title="Refresh tracks">↻</button>
+      </div>
+      <div id="ly-track-list" class="ly-track-list">
+        <div class="empty-state" style="padding:20px 10px">
+          <div class="empty-state-icon" style="font-size:24px;margin-bottom:8px">🎬</div>
+          <div class="empty-state-text" style="font-size:11px">Click ↻ to load tracks</div>
+        </div>
+      </div>
+      <div id="ly-dup-form" class="ly-dup-form" style="display:none">
+        <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.5px;color:var(--muted);margin-bottom:5px">New Track Name</div>
+        <input id="ly-dup-name" class="input" placeholder="e.g. Show A" style="font-size:12px"
+          onkeydown="if(event.key==='Enter')confirmDuplicate();if(event.key==='Escape')cancelDuplicate()">
+        <div style="display:flex;gap:5px;margin-top:6px">
+          <button class="btn btn-success btn-sm" style="flex:1" onclick="confirmDuplicate()">Create</button>
+          <button class="btn btn-ghost btn-sm" onclick="cancelDuplicate()">✕</button>
+        </div>
+      </div>
+      <div class="ly-sidebar-foot">
+        <button id="ly-dup-btn" class="btn btn-primary btn-sm" style="width:100%" onclick="startDuplicate()">+ Duplicate Template</button>
+      </div>
+    </aside>
+
+    <!-- Main area: layer assignments -->
+    <main class="ly-main">
+      <div id="ly-empty" class="ly-empty">
+        <div class="empty-state-icon">🎬</div>
+        <div class="empty-state-text">Select a track to view its layers</div>
+      </div>
+      <div id="ly-content" style="display:none;flex:1;flex-direction:column;overflow:hidden">
+        <div class="ly-track-header">
+          <span id="ly-track-name-display" class="ly-track-name-display"></span>
+          <input id="ly-track-name-input" class="input ly-track-name-edit" style="display:none"
+            onkeydown="if(event.key==='Enter')saveRename();if(event.key==='Escape')cancelRename()">
+          <button id="ly-rename-btn" class="btn btn-ghost btn-sm" onclick="startRename()">✎ Rename</button>
+          <button id="ly-rename-save-btn" class="btn btn-success btn-sm" style="display:none" onclick="saveRename()">✓ Save</button>
+          <button id="ly-rename-cancel-btn" class="btn btn-ghost btn-sm" style="display:none" onclick="cancelRename()">✕</button>
+          <div style="flex:1"></div>
+          <button id="ly-play-btn" class="btn btn-success btn-sm" onclick="playSelectedTrack()" title="Play this track in disguise">▶ Play</button>
+          <button class="btn btn-ghost btn-sm btn-icon" onclick="fetchLayers(lySelectedTrack);loadLayerMedia()" title="Refresh layers">↻</button>
+        </div>
+        <div id="ly-layers-wrap" class="ly-layers-wrap">
+          <div class="empty-state"><div class="spinner"></div></div>
+        </div>
+        <div class="ly-apply-bar">
+          <button class="btn btn-primary" onclick="applyAllLayers()">⊕ Apply All Changes</button>
+          <span id="ly-apply-status" class="text-xs text-muted"></span>
+        </div>
+      </div>
+    </main>
+
+  </div>
+
+  <!-- Bottom log -->
+  <div class="ly-log-bar">
+    <div class="ly-log-head">
+      Log
+      <button class="btn btn-ghost btn-sm" onclick="clearLyLog()">Clear</button>
+    </div>
+    <div id="ly-log" class="ly-log-body">
+      <span style="color:var(--muted);font-style:italic">Ready — click ↻ to load tracks from Director</span>
+    </div>
+  </div>
+
+  <!-- Media picker modal -->
+  <div id="ly-picker-modal" class="ly-picker-modal">
+    <div class="ly-picker-overlay" onclick="closeMediaPicker()"></div>
+    <div class="ly-picker-sheet">
+      <div class="ly-picker-head">
+        <div>
+          <div class="ly-picker-title">Select Media</div>
+          <div class="ly-picker-subtitle" id="ly-picker-subtitle"></div>
+        </div>
+        <button class="ly-picker-close" onclick="closeMediaPicker()">✕</button>
+      </div>
+      <div id="ly-picker-grid" class="ly-picker-grid"></div>
+    </div>
+  </div>
+
+</div><!-- /#tab-timeline -->
+
+<!-- ═══ Scheduler tab ═══ -->
+<div id="tab-scheduler" class="tab-panel">
+  <div class="sc-shell">
+
+    <!-- Calendar -->
+    <div class="sc-cal">
+      <div class="sc-nav">
+        <button class="btn btn-secondary btn-sm" onclick="scPrevWeek()">‹</button>
+        <button class="btn btn-secondary btn-sm" onclick="scToday()">Today</button>
+        <button class="btn btn-secondary btn-sm" onclick="scNextWeek()">›</button>
+        <span class="sc-nav-label" id="sc-nav-label"></span>
+      </div>
+      <div class="sc-day-headers" id="sc-day-headers"></div>
+      <div class="sc-scroll" id="sc-scroll">
+        <div class="sc-grid" id="sc-grid">
+          <div class="sc-gutter" id="sc-gutter"></div>
+          <div class="sc-cols" id="sc-cols">
+            <div class="sc-now-line" id="sc-now-line" style="display:none"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Track panel -->
+    <div class="sc-tracks">
+      <div class="sc-tracks-head">
+        <span>Tracks</span>
+        <button class="btn btn-ghost btn-sm btn-icon" onclick="scLoadTracks()" title="Refresh tracks">↻</button>
+      </div>
+      <div id="sc-track-list" class="sc-track-list">
+        <div class="sc-track-empty">Open this tab to load tracks</div>
+      </div>
+    </div>
+
+  </div>
+</div><!-- /#tab-scheduler -->
+
+</div><!-- /.tab-panels -->
+</div><!-- /.shell -->
+
+<!-- ── Convert-to-HAP confirm modal ── -->
+<div id="conv-modal" class="conv-modal">
+  <div class="conv-modal-overlay" onclick="closeConvModal()"></div>
+  <div class="conv-modal-sheet">
+    <div class="conv-modal-head">
+      <div class="conv-modal-title">Convert to HAP</div>
+      <div class="conv-modal-file" id="conv-modal-filename"></div>
+    </div>
+    <div class="conv-modal-body">
+      This file uses a codec that disguise cannot play.<br>
+      It will be converted to <strong style="color:var(--text)">HAP .mov</strong> format and saved into the
+      <strong style="color:var(--accent)">converted/</strong> folder alongside your other files.
+    </div>
+    <div class="conv-modal-footer">
+      <button class="btn btn-secondary" onclick="closeConvModal()">Cancel</button>
+      <button class="btn btn-primary" onclick="proceedConvModal()">Convert</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── Scheduler event modal ── -->
+<div id="sc-modal" class="sc-modal">
+  <div class="sc-modal-overlay" onclick="scCloseModal()"></div>
+  <div class="sc-modal-box">
+    <div class="sc-modal-track" id="sc-modal-track"></div>
+    <div class="sc-modal-time"  id="sc-modal-time"></div>
+    <div class="sc-modal-lbl">Repeat</div>
+    <div class="sc-modal-repeat">
+      <label><input type="radio" name="sc-rep" value="none"> Once</label>
+      <label><input type="radio" name="sc-rep" value="daily"> Daily</label>
+      <label><input type="radio" name="sc-rep" value="weekly"> Weekly</label>
+    </div>
+    <div class="sc-modal-footer">
+      <button class="btn btn-danger btn-sm" onclick="scDeleteFromModal()">Delete</button>
+      <div style="flex:1"></div>
+      <button class="btn btn-secondary btn-sm" onclick="scCloseModal()">Cancel</button>
+      <button class="btn btn-primary btn-sm" onclick="scSaveFromModal()">Save</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast-container"></div>
+
+<script>
+// ── State ─────────────────────────────────────────────────────────────────────
+let config = {}, allFiles = [], allFolders = [], currentSubfolder = '';
+let selected = new Set(), ws = null, activeTransfer = null;
+let targetFileSet = new Set(), targetPathLoaded = false;
+let codecStatus = {};   // filename → {codec, needsConversion}
+let convModalFile = null;
+
+const VIDEO_EXTS = new Set(['mp4','mov','avi','mkv','wmv','webm','mxf','r3d','m2ts','ts','mts']);
+const IMAGE_EXTS = new Set(['png','jpg','jpeg','gif','bmp','webp','tif','tiff','exr']);
+
+// ── WebSocket ─────────────────────────────────────────────────────────────────
+function connectWS() {
+  const proto = location.protocol === 'https:' ? 'wss' : 'ws';
+  ws = new WebSocket(`${proto}://${location.host}`);
+  ws.onopen  = () => setBadge('ws-badge', 'connected', 'Live');
+  ws.onclose = () => { setBadge('ws-badge', 'disconnected', 'Offline'); setTimeout(connectWS, 3000); };
+  ws.onmessage = e => handleWS(JSON.parse(e.data));
+}
+
+function handleWS(msg) {
+  if (msg.type === 'connected' || msg.type === 'config_updated') { config = msg.config; applyConfig(); hmPoll(); }
+  if (msg.type === 'upload_complete')  { toast(`Uploaded ${msg.files.length} file(s)`, 'success'); loadFiles(); }
+  if (msg.type === 'folder_created')   { loadFiles(); }
+  if (msg.type === 'file_deleted')     { loadFiles(); }
+  if (msg.type === 'transfer_start')    { activeTransfer = msg.id; onTransferStart(msg); }
+  if (msg.type === 'transfer_log')      { appendLog(msg.line, msg.isError ? 'error' : 'info'); }
+  if (msg.type === 'transfer_progress') { onTransferProgress(msg); }
+  if (msg.type === 'transfer_complete') { activeTransfer = null; onTransferDone(msg); }
+  if (msg.type === 'convert_start') {
+    document.getElementById('conv-progress-wrap').style.display = '';
+    document.getElementById('conv-file').textContent = `Converting ${msg.total} file(s) to HAP…`;
+    document.getElementById('conv-count').textContent = '';
+    document.getElementById('conv-bar').style.width = '0%';
+    if (document.getElementById('show-log-cb').checked) document.getElementById('log-wrap').style.display = '';
+    appendLog(`⚙ Converting ${msg.total} file(s) to HAP .mov…`, 'warn');
+  }
+  if (msg.type === 'convert_file_start') {
+    document.getElementById('conv-file').textContent = `${msg.file}  →  ${msg.out}`;
+    document.getElementById('conv-count').textContent = `${msg.index} / ${msg.total}`;
+    document.getElementById('conv-bar').style.width = '0%';
+  }
+  if (msg.type === 'convert_file_progress' && msg.pct >= 0) {
+    document.getElementById('conv-bar').style.width = `${msg.pct}%`;
+  }
+  if (msg.type === 'convert_file_done') {
+    if (msg.success) appendLog(`✓ Converted: ${msg.file} → ${msg.out}`, 'success');
+    else appendLog(`✕ Conversion failed: ${msg.file}${msg.error ? ' — ' + msg.error : ''}`, 'error');
+  }
+  if (msg.type === 'convert_done') {
+    document.getElementById('conv-progress-wrap').style.display = 'none';
+  }
+  if (msg.type === 'ffmpeg_download_start') toast('Downloading HAP encoder (first-run setup)…', 'info');
+  if (msg.type === 'ffmpeg_download_done')  toast('HAP encoder ready', 'success');
+  if (msg.type === 'ffmpeg_download_error') toast(`HAP encoder download failed: ${msg.error}`, 'error');
+  if (msg.type === 'schedule_trigger') { toast(`▶ Scheduled: ${msg.event?.trackName}`, 'success'); hmPoll(); }
+}
+
+// ── Config ────────────────────────────────────────────────────────────────────
+function applyConfig() {
+  document.getElementById('nas-path-label').textContent = config.nasPath || '—';
+  loadFiles();
+  checkDirector();
+  loadAccess();
+  const saved = localStorage.getItem('cms_target_path');
+  if (saved && !document.getElementById('target-path').value) {
+    document.getElementById('target-path').value = saved;
+    loadTargetFiles();
+  }
+}
+
+async function loadAccess() {
+  try {
+    const r = await fetch('/api/server-info').then(r => r.json());
+    document.getElementById('foot-access').textContent = r.ips.map(ip => `http://${ip}:${r.port}`).join('  ·  ');
+  } catch {}
+}
+
+// ── NAS Library ───────────────────────────────────────────────────────────────
+async function loadFiles() {
+  const url = `/api/files${currentSubfolder ? `?subfolder=${encodeURIComponent(currentSubfolder)}` : ''}`;
+  let r;
+  try { r = await fetch(url).then(r => r.json()); } catch { return; }
+  allFiles = r.files || [];
+  allFolders = r.folders || [];
+  renderLib();
+  document.getElementById('foot-files').textContent = `Files: ${allFiles.length}`;
+  document.getElementById('foot-path').textContent = `Path: /${currentSubfolder}`;
+  updateUploadDest();
+  loadCodecStatus();
+}
+
+async function loadCodecStatus() {
+  const qs = currentSubfolder ? `?subfolder=${encodeURIComponent(currentSubfolder)}` : '';
+  try {
+    codecStatus = await fetch(`/api/codec-status${qs}`).then(r => r.json());
+  } catch { codecStatus = {}; }
+  updateCodecClasses();
+}
+
+function updateCodecClasses() {
+  document.querySelectorAll('#lib-grid .file-card[data-name]').forEach(card => {
+    const info = codecStatus[card.dataset.name];
+    card.classList.toggle('needs-conversion', !!(info && info.needsConversion));
+  });
+}
+
+function renderLib(filter = '') {
+  const grid = document.getElementById('lib-grid');
+  const term = filter.toLowerCase();
+  const folders = allFolders.filter(f => !term || f.toLowerCase().includes(term));
+  const files   = allFiles.filter(f => !term || f.name.toLowerCase().includes(term));
+
+  if (!folders.length && !files.length) {
+    grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1">
+      <div class="empty-state-icon">${!config.nasPath ? '📂' : (term ? '🔍' : '📭')}</div>
+      <div class="empty-state-text">${!config.nasPath ? 'NAS not configured — go to Admin' : (term ? 'No matches' : 'Empty folder')}</div>
+    </div>`;
+    return;
+  }
+
+  const dir = config.nasPath ? (currentSubfolder ? `${config.nasPath}\\${currentSubfolder}` : config.nasPath) : null;
+
+  grid.innerHTML =
+    folders.map(f => folderCard(f)).join('') +
+    files.map(f => fileCard(f, dir, selected.has(f.name))).join('');
+
+  grid.querySelectorAll('.folder-card').forEach(el =>
+    el.addEventListener('click', () => openFolder(el.dataset.folder)));
+
+  grid.querySelectorAll('.file-card[data-name]').forEach(el =>
+    el.addEventListener('click', e => {
+      if (e.target.closest('.card-del')) return;
+      const name = el.dataset.name;
+      // Unsupported video → open convert dialog instead of selecting
+      if (el.classList.contains('needs-conversion')) {
+        showConvModal(name);
+        return;
+      }
+      if (e.shiftKey || e.ctrlKey || e.metaKey) {
+        selected.has(name) ? selected.delete(name) : selected.add(name);
+      } else {
+        if (selected.has(name) && selected.size === 1) selected.clear();
+        else { selected.clear(); selected.add(name); }
+      }
+      updateSelection();
+    }));
+
+  grid.querySelectorAll('.card-del').forEach(el =>
+    el.addEventListener('click', e => { e.stopPropagation(); deleteFile(el.dataset.del); }));
+}
+
+// ── Card builders ─────────────────────────────────────────────────────────────
+function fileCard(file, dir, isSelected) {
+  const ext = file.name.split('.').pop().toLowerCase();
+  let thumb;
+  if (IMAGE_EXTS.has(ext) && dir) {
+    const p = new URLSearchParams({ name: file.name, dir });
+    thumb = `<div class="card-thumb">
+      <img src="/api/thumbnail?${p}" loading="lazy" alt=""
+        onerror="this.parentElement.classList.add('card-thumb-vid');this.outerHTML='<span class=\\"card-play\\">▶</span>'">
+      <span class="card-ext">${ext}</span></div>`;
+  } else if (VIDEO_EXTS.has(ext) && dir) {
+    const p = new URLSearchParams({ name: file.name, dir });
+    thumb = `<div class="card-thumb card-thumb-vid" id="vt-${esc(file.name)}">
+      <img src="/api/video-thumbnail?${p}" loading="lazy" alt="" style="width:100%;height:100%;object-fit:cover;display:block"
+        onerror="this.parentElement.innerHTML='<span class=\\"card-play\\">▶</span><span class=\\"card-ext\\">${ext}</span>'">
+      <span class="card-ext">${ext}</span></div>`;
+  } else {
+    thumb = `<div class="card-thumb"><span class="card-thumb-icon">${fileIconEmoji(file.name)}</span><span class="card-ext">${ext}</span></div>`;
+  }
+  const statusCls = targetPathLoaded ? (targetFileSet.has(file.name) ? ' on-server' : ' not-on-server') : '';
+  return `<div class="file-card${isSelected ? ' selected' : ''}${statusCls}" data-name="${esc(file.name)}">
+    <div class="card-check">✓</div>
+    ${thumb}
+    <div class="card-info">
+      <div class="card-name" title="${esc(file.name)}">${esc(file.name)}</div>
+      <div class="card-meta">${formatSize(file.size)}
+        <span class="card-del" data-del="${esc(file.name)}" style="float:right;opacity:0;cursor:pointer;color:var(--danger)"
+          onmouseenter="this.style.opacity=1" onmouseleave="this.style.opacity=0">✕</span>
+      </div>
+    </div>
+  </div>`;
+}
+
+function folderCard(name) {
+  return `<div class="file-card folder-card" data-folder="${esc(name)}">
+    <div class="card-thumb card-thumb-folder"><span class="card-folder-icon">📁</span></div>
+    <div class="card-info"><div class="card-name" title="${esc(name)}">${esc(name)}</div></div>
+  </div>`;
+}
+
+// ── Selection ─────────────────────────────────────────────────────────────────
+function updateSelection() {
+  const count = selected.size;
+  const pill = document.getElementById('sel-pill');
+  const delBtn = document.getElementById('del-selected-btn');
+  const pushBtn = document.getElementById('push-selected-btn');
+  const sel = document.getElementById('transfer-sel');
+  if (count) {
+    pill.style.display = ''; pill.textContent = `${count} selected`;
+    delBtn.style.display = ''; pushBtn.disabled = false;
+    sel.textContent = `${count} file(s) selected`;
+  } else {
+    pill.style.display = 'none'; delBtn.style.display = 'none';
+    pushBtn.disabled = true; sel.textContent = '';
+  }
+  renderLib(document.getElementById('lib-search').value);
+}
+
+// ── Folder navigation ─────────────────────────────────────────────────────────
+function openFolder(name) {
+  currentSubfolder = currentSubfolder ? `${currentSubfolder}\\${name}` : name;
+  selected.clear(); updateSelection(); renderBreadcrumb(); loadFiles();
+}
+
+function renderBreadcrumb() {
+  const crumb = document.getElementById('breadcrumb');
+  const parts = currentSubfolder ? currentSubfolder.split('\\') : [];
+  let html = `<span class="crumb" data-path="">⌂ root</span>`;
+  let built = '';
+  for (const p of parts) {
+    built = built ? `${built}\\${p}` : p;
+    html += `<span class="crumb-sep">›</span><span class="crumb" data-path="${esc(built)}">${esc(p)}</span>`;
+  }
+  crumb.innerHTML = html;
+  crumb.querySelectorAll('.crumb').forEach(el =>
+    el.addEventListener('click', () => {
+      currentSubfolder = el.dataset.path;
+      selected.clear(); updateSelection(); renderBreadcrumb(); loadFiles();
+    }));
+}
+
+function updateUploadDest() {
+  document.getElementById('drop-subfolder').textContent = currentSubfolder || 'root';
+}
+
+// ── New folder ────────────────────────────────────────────────────────────────
+function toggleNewFolder() {
+  const bar = document.getElementById('new-folder-bar');
+  bar.classList.toggle('open');
+  if (bar.classList.contains('open')) document.getElementById('new-folder-name').focus();
+}
+
+async function createFolder() {
+  const name = document.getElementById('new-folder-name').value.trim();
+  if (!name) return toast('Enter a folder name', 'warn');
+  const r = await fetch('/api/mkdir', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ subfolder: currentSubfolder, name })
+  }).then(r => r.json());
+  if (r.success) {
+    document.getElementById('new-folder-name').value = '';
+    document.getElementById('new-folder-bar').classList.remove('open');
+    toast(`Created: ${name}`, 'success'); loadFiles();
+  } else toast(r.error, 'error');
+}
+
+// ── Delete ────────────────────────────────────────────────────────────────────
+async function deleteFile(name) {
+  if (!confirm(`Delete "${name}"?`)) return;
+  const r = await fetch(
+    `/api/files/${encodeURIComponent(name)}${currentSubfolder ? `?subfolder=${encodeURIComponent(currentSubfolder)}` : ''}`,
+    { method: 'DELETE' }).then(r => r.json());
+  if (r.success) { selected.delete(name); toast(`Deleted ${name}`, 'success'); loadFiles(); updateSelection(); }
+  else toast(r.error, 'error');
+}
+
+document.getElementById('del-selected-btn').addEventListener('click', async () => {
+  if (!confirm(`Delete ${selected.size} file(s)?`)) return;
+  for (const n of [...selected]) await deleteFile(n);
+  selected.clear(); updateSelection();
+});
+
+// ── Upload ────────────────────────────────────────────────────────────────────
+const dropZone = document.getElementById('drop-zone');
+const fileInput = document.getElementById('file-input');
+
+dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('drag-over'); });
+dropZone.addEventListener('dragleave', () => dropZone.classList.remove('drag-over'));
+dropZone.addEventListener('drop', e => { e.preventDefault(); dropZone.classList.remove('drag-over'); [...e.dataTransfer.files].forEach(uploadFile); });
+fileInput.addEventListener('change', () => { [...fileInput.files].forEach(uploadFile); fileInput.value = ''; });
+
+function uploadFile(file) {
+  const id = `up-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+  const el = document.createElement('div');
+  el.id = id; el.className = 'upload-item';
+  el.innerHTML = `<span>${fileIconEmoji(file.name)}</span>
+    <div style="flex:1;overflow:hidden">
+      <div class="upload-item-name">${esc(file.name)}</div>
+      <div class="progress-bar"><div class="progress-fill" id="${id}-bar" style="width:0%"></div></div>
+    </div>
+    <div class="upload-size">${formatSize(file.size)}</div>`;
+  document.getElementById('upload-queue').prepend(el);
+
+  const fd = new FormData();
+  fd.append('files', file);
+  if (currentSubfolder) fd.append('subfolder', currentSubfolder);
+
+  const xhr = new XMLHttpRequest();
+  xhr.open('POST', '/api/upload');
+  xhr.upload.addEventListener('progress', e => {
+    if (e.lengthComputable) {
+      const bar = document.getElementById(`${id}-bar`);
+      if (bar) bar.style.width = `${Math.round(e.loaded / e.total * 100)}%`;
+    }
+  });
+  xhr.addEventListener('load', () => {
+    const bar = document.getElementById(`${id}-bar`);
+    if (bar) bar.classList.add(xhr.status === 200 ? 'done' : 'error');
+    if (xhr.status !== 200) { try { toast(JSON.parse(xhr.responseText).error, 'error'); } catch { toast('Upload failed', 'error'); } }
+    setTimeout(() => el.remove(), 3000);
+  });
+  xhr.addEventListener('error', () => toast('Upload failed', 'error'));
+  xhr.send(fd);
+}
+
+// ── Transfer ──────────────────────────────────────────────────────────────────
+async function startTransfer(all) {
+  const targetPath = document.getElementById('target-path').value.trim();
+  if (!targetPath) { toast('Enter a target path', 'warn'); return; }
+  const body = { targetPath };
+  if (!all) body.files = [...selected];
+  if (currentSubfolder) body.subfolder = currentSubfolder;
+  const r = await fetch('/api/transfer', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body)
+  }).then(r => r.json());
+  if (!r.success) toast(r.error, 'error');
+}
+
+async function stopTransfer() {
+  if (!activeTransfer) return;
+  await fetch(`/api/transfer/${activeTransfer}`, { method: 'DELETE' });
+}
+
+function onTransferStart(msg) {
+  document.getElementById('stop-btn').style.display = '';
+  document.getElementById('stop-btn-mobile').style.display = '';
+  document.getElementById('tx-progress-wrap').style.display = '';
+  document.getElementById('tx-bar').className = 'tx-bar';
+  document.getElementById('tx-bar').style.width = msg.total ? '0%' : '50%';
+  document.getElementById('tx-count').textContent = msg.total ? `0 / ${msg.total}` : '';
+  document.getElementById('tx-file').textContent = 'Starting…';
+  appendLog(`▶ Transfer → ${msg.target}`, 'info');
+}
+
+function onTransferProgress(msg) {
+  document.getElementById('tx-file').textContent = msg.filename || '';
+  if (msg.total) {
+    document.getElementById('tx-bar').style.width = `${Math.round(msg.done / msg.total * 100)}%`;
+    document.getElementById('tx-count').textContent = `${msg.done} / ${msg.total}`;
+  }
+}
+
+function onTransferDone(msg) {
+  document.getElementById('stop-btn').style.display = 'none';
+  document.getElementById('stop-btn-mobile').style.display = 'none';
+  const bar = document.getElementById('tx-bar');
+  bar.style.width = '100%'; bar.classList.add('done');
+  document.getElementById('tx-file').textContent = msg.success ? '✓ Complete' : '✕ Failed';
+  setTimeout(() => { document.getElementById('tx-progress-wrap').style.display = 'none'; }, 3000);
+  if (msg.success) { appendLog(`✓ Complete (exit ${msg.exitCode})`, 'success'); toast('Transfer complete', 'success'); loadTargetFiles(); }
+  else             { appendLog(`✕ Failed (exit ${msg.exitCode})`, 'error');   toast('Transfer failed', 'error'); }
+}
+
+function appendLog(line, cls = 'info') {
+  const body = document.getElementById('log-body');
+  body.querySelector('[style*="italic"]')?.remove();
+  const el = document.createElement('div');
+  el.className = `log-line log-${cls}`;
+  el.textContent = `[${ts()}] ${line}`;
+  body.appendChild(el); body.scrollTop = body.scrollHeight;
+}
+
+function clearLog() {
+  document.getElementById('log-body').innerHTML = '<div class="log-line log-muted" style="font-style:italic">Cleared</div>';
+}
+
+// ── Convert-to-HAP modal ───────────────────────────────────────────────────────
+function showConvModal(filename) {
+  convModalFile = filename;
+  document.getElementById('conv-modal-filename').textContent = filename;
+  document.getElementById('conv-modal').classList.add('open');
+}
+
+function closeConvModal() {
+  document.getElementById('conv-modal').classList.remove('open');
+  convModalFile = null;
+}
+
+async function proceedConvModal() {
+  const filename = convModalFile;
+  if (!filename) return;
+  closeConvModal();
+
+  const convWrap = document.getElementById('conv-progress-wrap');
+  convWrap.style.display = '';
+  document.getElementById('conv-file').textContent = `Converting ${filename}…`;
+  document.getElementById('conv-count').textContent = '';
+  document.getElementById('conv-bar').style.width = '0%';
+  if (document.getElementById('show-log-cb').checked) document.getElementById('log-wrap').style.display = '';
+
+  try {
+    const r = await fetch('/api/convert', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        files: [filename],
+        subfolder: currentSubfolder || undefined,
+        outputSubfolder: 'converted'
+      })
+    }).then(r => r.json());
+
+    if (r.error) {
+      toast(r.error, 'error');
+    } else if (r.failed && r.failed.includes(filename)) {
+      toast(`Conversion failed: ${r.errors?.[filename] || 'unknown error'}`, 'error');
+    } else {
+      toast(`Saved to converted/${r.conversions?.[filename] || filename}`, 'success');
+      loadFiles();
+    }
+  } catch (e) {
+    toast('Conversion error: ' + e.message, 'error');
+  } finally {
+    convWrap.style.display = 'none';
+  }
+}
+
+// ── Disguise file list ────────────────────────────────────────────────────────
+async function loadTargetFiles() {
+  const targetPath = document.getElementById('target-path').value.trim();
+  const grid = document.getElementById('target-list');
+  if (!targetPath) {
+    targetFileSet = new Set(); targetPathLoaded = false; updateFileStatusClasses();
+    grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1"><div class="empty-state-icon">📡</div><div class="empty-state-text">Set a target path and click ↻</div></div>`;
+    return;
+  }
+  localStorage.setItem('cms_target_path', targetPath);
+  grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1"><div class="spinner"></div></div>`;
+  try {
+    const r = await fetch(`/api/target/files?path=${encodeURIComponent(targetPath)}`).then(r => r.json());
+    if (r.error && !r.files?.length) {
+      targetFileSet = new Set(); targetPathLoaded = false; updateFileStatusClasses();
+      grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1"><div class="empty-state-icon">⚠</div><div class="empty-state-text">${esc(r.error)}</div></div>`;
+      document.getElementById('dg-count').style.display = 'none';
+      return;
+    }
+    const files = r.files || [];
+    targetFileSet = new Set(files.map(f => f.name));
+    targetPathLoaded = true;
+    updateFileStatusClasses();
+    const cnt = document.getElementById('dg-count');
+    cnt.style.display = files.length ? '' : 'none';
+    cnt.textContent = `${files.length} files`;
+    if (!files.length) {
+      grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1"><div class="empty-state-icon">📭</div><div class="empty-state-text">No files found</div></div>`;
+      return;
+    }
+    grid.innerHTML = files.map(f => fileCard(f, targetPath, false)).join('');
+  } catch (e) {
+    targetFileSet = new Set(); targetPathLoaded = false; updateFileStatusClasses();
+    grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1"><div class="empty-state-icon">⚠</div><div class="empty-state-text">${esc(e.message)}</div></div>`;
+  }
+}
+
+function updateFileStatusClasses() {
+  document.querySelectorAll('#lib-grid .file-card[data-name]').forEach(card => {
+    card.classList.remove('on-server', 'not-on-server');
+    if (targetPathLoaded) card.classList.add(targetFileSet.has(card.dataset.name) ? 'on-server' : 'not-on-server');
+  });
+}
+
+document.getElementById('refresh-target-btn').addEventListener('click', loadTargetFiles);
+document.getElementById('target-path').addEventListener('change', loadTargetFiles);
+document.getElementById('show-log-cb').addEventListener('change', e => {
+  document.getElementById('log-wrap').style.display = e.target.checked ? '' : 'none';
+});
+
+// ── Auto-detect ───────────────────────────────────────────────────────────────
+async function runAutoDetect() {
+  const btn = document.getElementById('autodetect-target-btn');
+  if (btn) { btn.disabled = true; btn.textContent = '…'; }
+  try {
+    const r = await fetch('/api/director/detect-nas').then(r => r.json());
+    if (r.suggestedPath) {
+      document.getElementById('target-path').value = r.suggestedPath;
+      toast(`Path set from ${r.hostname}`, 'success');
+      loadTargetFiles();
+    } else toast(r.error || 'Could not detect path', 'error');
+  } catch { toast('Auto-detect failed', 'error'); }
+  if (btn) { btn.disabled = false; btn.textContent = 'Auto-detect'; }
+}
+
+document.getElementById('autodetect-target-btn').addEventListener('click', runAutoDetect);
+
+// ── Director badge ────────────────────────────────────────────────────────────
+async function checkDirector() {
+  if (!config.directorIp) { setBadge('director-badge', 'disconnected', 'Director offline'); return; }
+  try {
+    const r = await fetch('/api/director/session').then(r => r.json());
+    if (r.connected) {
+      const d = r.session?.result?.director;
+      const name = d ? (d.hostname || d.name || config.directorIp) : config.directorIp;
+      setBadge('director-badge', 'connected', `Director: ${name}`);
+      document.getElementById('foot-director').textContent = `Director: ${name}`;
+    } else {
+      setBadge('director-badge', 'warning', 'Director offline');
+      document.getElementById('foot-director').textContent = 'Director: offline';
+    }
+  } catch { setBadge('director-badge', 'disconnected', 'Director error'); }
+}
+
+// ── Events ────────────────────────────────────────────────────────────────────
+document.getElementById('refresh-btn').addEventListener('click', loadFiles);
+document.getElementById('lib-search').addEventListener('input', e => renderLib(e.target.value));
+document.getElementById('new-folder-name').addEventListener('keydown', e => { if (e.key === 'Enter') createFolder(); if (e.key === 'Escape') toggleNewFolder(); });
+
+// ── Helpers ───────────────────────────────────────────────────────────────────
+function setBadge(id, state, text) {
+  const el = document.getElementById(id);
+  el.className = `badge badge-${state}`; el.textContent = text;
+}
+function fileIconEmoji(n) {
+  const e = n.split('.').pop().toLowerCase();
+  return {mp4:'🎬',mov:'🎬',avi:'🎬',mkv:'🎬',wmv:'🎬',webm:'🎬',mxf:'🎬',r3d:'🎬',
+    png:'🖼',jpg:'🖼',jpeg:'🖼',gif:'🖼',bmp:'🖼',tif:'🖼',tiff:'🖼',exr:'🖼',
+    wav:'🎵',mp3:'🎵',aac:'🎵',ogg:'🎵',flac:'🎵',
+    zip:'📦',rar:'📦',gz:'📦'}[e] || '📄';
+}
+function formatSize(b) {
+  if (b < 1024) return `${b} B`;
+  if (b < 1048576) return `${(b/1024).toFixed(1)} KB`;
+  if (b < 1073741824) return `${(b/1048576).toFixed(1)} MB`;
+  return `${(b/1073741824).toFixed(2)} GB`;
+}
+function formatDate(d) { return new Date(d).toLocaleDateString(); }
+function ts() { return new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit',second:'2-digit'}); }
+function esc(s) { return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function toast(msg, type='info') {
+  const el = document.createElement('div');
+  el.className = `toast toast-${type}`; el.textContent = msg;
+  document.getElementById('toast-container').appendChild(el);
+  setTimeout(() => el.remove(), 4000);
+}
+
+// ── Init ──────────────────────────────────────────────────────────────────────
+connectWS();
+fetch('/api/config').then(r => r.json()).then(cfg => { config = cfg; applyConfig(); });
+setInterval(checkDirector, 30000);
+setInterval(loadFiles, 20000);
+renderBreadcrumb();
+updateUploadDest();
+
+// ── Tab switching ─────────────────────────────────────────────────────────────
+document.querySelectorAll('.tab-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById(`tab-${btn.dataset.tab}`).classList.add('active');
+    if (btn.dataset.tab === 'home')      { homeInit(); }
+    if (btn.dataset.tab === 'timeline')  { fetchTracks(); loadLayerMedia(); }
+    if (btn.dataset.tab === 'scheduler') { schedInit(); }
+  });
+});
+
+// ── Layers tab ────────────────────────────────────────────────────────────────
+let lyTracks = [];
+let lyBinSet = new Set();
+let lySelectedTrack = null;
+let lyLayers = [];        // [{name, currentMedia}]
+let lyMediaFiles = [];    // media file names from target path
+let lyPendingMedia = {};  // layerName → selected file
+let lyPickerTarget = null;
+
+async function fetchTracks() {
+  appendLyLog('Fetching tracks from Director…', 'muted');
+  const script = `
+tracks = resourceManager.allResources(Track)
+if not tracks:
+    print('NONE')
+else:
+    for t in tracks:
+        try:
+            in_trash = t.path.isInTrash
+        except:
+            in_trash = False
+        prefix = 'TRASH' if in_trash else 'TRACK'
+        print(prefix + ':' + getattr(t, 'description', ''))
+`;
+  const data = await runLyPython(script);
+  if (!data) return;
+  const log = data.result?.pythonLog || data.pythonLog || '';
+  const entries = log.split('\n')
+    .filter(l => l.startsWith('TRACK:') || l.startsWith('TRASH:'))
+    .map(l => ({ name: l.replace(/^(TRACK|TRASH):/, '').trim(), inBin: l.startsWith('TRASH:') }))
+    .filter(e => e.name);
+  lyTracks = entries.map(e => e.name);
+  lyBinSet = new Set(entries.filter(e => e.inBin).map(e => e.name));
+  const total = lyTracks.length, binCount = lyBinSet.size;
+  if (!total) appendLyLog('No tracks found on Director', 'warn');
+  else appendLyLog(`Loaded ${total} track(s)${binCount ? `, ${binCount} in bin` : ''}`, 'success');
+  renderTracks();
+}
+
+function renderTracks() {
+  const list = document.getElementById('ly-track-list');
+  if (!lyTracks.length) {
+    list.innerHTML = `<div class="empty-state" style="padding:20px 10px"><div class="empty-state-icon" style="font-size:24px;margin-bottom:8px">📭</div><div class="empty-state-text" style="font-size:11px">No tracks found</div></div>`;
+    return;
+  }
+  list.innerHTML = lyTracks.map(name => {
+    const isTmpl = name.toLowerCase() === 'template';
+    const isBin  = lyBinSet.has(name);
+    const isActive = name === lySelectedTrack;
+    return `<div class="ly-track-item${isTmpl ? ' template-track' : ''}${isBin ? ' bin-track' : ''}${isActive ? ' active' : ''}" onclick="selectTrack('${esc(name)}')">
+      <div class="ly-track-dot"></div>
+      <span class="ly-track-name-label" title="${esc(name)}">${esc(name)}</span>
+      ${isTmpl
+        ? `<span class="ly-template-badge">TMPL</span>`
+        : isBin
+          ? `<span class="ly-bin-badge">BIN</span>`
+          : `<button class="ly-track-del" onclick="event.stopPropagation();deleteTrack('${esc(name)}')" title="Delete track">✕</button>`}
+    </div>`;
+  }).join('');
+}
+
+function selectTrack(name) {
+  lySelectedTrack = name;
+  lyPendingMedia = {};
+  renderTracks();
+  document.getElementById('ly-empty').style.display = 'none';
+  const content = document.getElementById('ly-content');
+  content.style.display = 'flex';
+  document.getElementById('ly-track-name-display').textContent = name;
+  const isTmpl = name.toLowerCase() === 'template';
+  document.getElementById('ly-rename-btn').style.display = isTmpl ? 'none' : '';
+  cancelRename();
+  fetchLayers(name);
+  loadLayerMedia();
+}
+
+async function fetchLayers(trackName) {
+  if (!trackName) return;
+  const wrap = document.getElementById('ly-layers-wrap');
+  wrap.innerHTML = `<div class="empty-state"><div class="spinner"></div></div>`;
+  appendLyLog(`Fetching layers for "${trackName}"…`, 'muted');
+
+  const script = `
+try:
+    track_name = ${JSON.stringify(trackName)}
+    found_track = None
+    for t in resourceManager.allResources(Track):
+        if t.description == track_name:
+            found_track = t
+            break
+
+    if not found_track:
+        print('ERROR:Track not found: ' + track_name)
+    else:
+        layers = found_track.getLeafLayers(Module)
+        video_layers = [l for l in layers if 'Video' in l.moduleType.__username__]
+
+        if not video_layers:
+            print('DEBUG_LAYER_TYPES:' + str([l.moduleType.__username__ for l in layers]))
+            print('NONE')
+        else:
+            for layer in video_layers:
+                layer_name = layer.name
+                current_media = ''
+                try:
+                    seq = layer.findSequence('video')
+                    if seq and seq.sequence and seq.sequence.nKeys() > 0:
+                        res = seq.sequence.getResource(seq.sequence.key(0))
+                        if res:
+                            current_media = res.description
+                except:
+                    pass
+                print('LAYER:' + layer_name + ':' + current_media)
+except Exception as e:
+    print('PYERROR:' + type(e).__name__ + ': ' + str(e))
+`;
+
+  const data = await runLyPython(script);
+  if (!data) {
+    wrap.innerHTML = `<div class="empty-state"><div class="empty-state-icon">⚠</div><div class="empty-state-text">Failed to fetch layers</div></div>`;
+    return;
+  }
+  const log = data.result?.pythonLog || data.pythonLog || '';
+
+  if (log.split('\n').some(l => l.startsWith('ERROR:'))) {
+    const err = log.split('\n').find(l => l.startsWith('ERROR:'));
+    appendLyLog(err, 'error');
+    wrap.innerHTML = `<div class="empty-state"><div class="empty-state-icon">⚠</div><div class="empty-state-text">${esc(err)}</div></div>`;
+    return;
+  }
+
+  const rawLayers = log.split('\n').filter(l => l.startsWith('LAYER:'));
+  if (!rawLayers.length) {
+    lyLayers = [];
+    appendLyLog('No video layers found in this track', 'warn');
+    wrap.innerHTML = `<div class="empty-state"><div class="empty-state-icon">📭</div><div class="empty-state-text">No video layers found in this track</div></div>`;
+    return;
+  }
+
+  lyLayers = rawLayers.map(l => {
+    const rest = l.replace('LAYER:', '');
+    const colon = rest.indexOf(':');
+    return { name: colon === -1 ? rest : rest.slice(0, colon), currentMedia: colon === -1 ? '' : rest.slice(colon + 1) };
+  });
+  appendLyLog(`Found ${lyLayers.length} video layer(s)`, 'success');
+  renderLayers();
+}
+
+function mediaThumb(filename, targetClass) {
+  const ext = filename.split('.').pop().toLowerCase();
+  const targetPath = document.getElementById('target-path')?.value?.trim();
+  const errIcon = fileIconEmoji(filename);
+  if (targetPath) {
+    const p = new URLSearchParams({ name: filename, dir: targetPath });
+    if (IMAGE_EXTS.has(ext)) {
+      return `<img src="/api/thumbnail?${p}" loading="lazy" alt=""
+        onerror="this.parentElement.innerHTML='<span class=\\"${targetClass}\\">${errIcon}</span>'">`;
+    }
+    if (VIDEO_EXTS.has(ext)) {
+      return `<img src="/api/video-thumbnail?${p}" loading="lazy" alt=""
+        onerror="this.parentElement.innerHTML='<span class=\\"${targetClass}\\">${errIcon}</span>'">`;
+    }
+  }
+  return `<span class="${targetClass}">${errIcon}</span>`;
+}
+
+function renderLayers() {
+  const wrap = document.getElementById('ly-layers-wrap');
+  if (!lyLayers.length) {
+    wrap.innerHTML = `<div class="empty-state"><div class="empty-state-icon">📭</div><div class="empty-state-text">No video layers</div></div>`;
+    return;
+  }
+  wrap.innerHTML = lyLayers.map(layer => {
+    const pending = lyPendingMedia[layer.name] !== undefined ? lyPendingMedia[layer.name] : (layer.currentMedia || '');
+    const hasMedia = !!pending;
+    const thumbHtml = pending ? mediaThumb(pending, 'ly-layer-thumb-icon') : `<span class="ly-layer-thumb-icon">🎬</span>`;
+    const mediaLabel = pending || 'No media assigned';
+    return `<div class="ly-layer-card${hasMedia ? ' has-media' : ''}" onclick="openMediaPicker('${esc(layer.name)}')">
+      <div class="ly-layer-thumb">${thumbHtml}</div>
+      <div class="ly-layer-info">
+        <div class="ly-layer-card-name">${esc(layer.name)}</div>
+        <div class="ly-layer-card-media${hasMedia ? ' assigned' : ''}">${esc(mediaLabel)}</div>
+      </div>
+      <button class="ly-layer-change-btn" onclick="event.stopPropagation();openMediaPicker('${esc(layer.name)}')">Change</button>
+    </div>`;
+  }).join('');
+}
+
+async function loadLayerMedia() {
+  const targetPath = document.getElementById('target-path')?.value?.trim();
+  if (!targetPath) { appendLyLog('No target path set — configure in Content tab', 'warn'); return; }
+  try {
+    const r = await fetch(`/api/target/files?path=${encodeURIComponent(targetPath)}`).then(r => r.json());
+    lyMediaFiles = (r.files || []).filter(f => {
+      const ext = f.name.split('.').pop().toLowerCase();
+      return VIDEO_EXTS.has(ext) || IMAGE_EXTS.has(ext);
+    }).map(f => f.name);
+    if (lyLayers.length) renderLayers();
+    if (lyMediaFiles.length) appendLyLog(`Loaded ${lyMediaFiles.length} media file(s) from target`, 'success');
+  } catch (e) { appendLyLog('Failed to load media: ' + e.message, 'error'); }
+}
+
+// ── Duplicate template ────────────────────────────────────────────────────────
+function startDuplicate() {
+  if (!lyTracks.some(t => t.toLowerCase() === 'template')) {
+    appendLyLog('No "template" track found — fetch tracks first', 'warn');
+    return;
+  }
+  document.getElementById('ly-dup-form').style.display = '';
+  document.getElementById('ly-dup-btn').style.display = 'none';
+  document.getElementById('ly-dup-name').value = '';
+  document.getElementById('ly-dup-name').focus();
+}
+
+function cancelDuplicate() {
+  document.getElementById('ly-dup-form').style.display = 'none';
+  document.getElementById('ly-dup-btn').style.display = '';
+}
+
+async function confirmDuplicate() {
+  const newName = document.getElementById('ly-dup-name').value.trim();
+  if (!newName) { toast('Enter a name for the new track', 'warn'); return; }
+  if (lyTracks.includes(newName)) { toast(`Track "${newName}" already exists`, 'warn'); return; }
+  cancelDuplicate();
+  appendLyLog(`Duplicating template as "${newName}"…`, 'muted');
+
+  const script = `
+try:
+    new_name = ${JSON.stringify(newName)}
+    template = None
+    for t in resourceManager.allResources(Track):
+        if t.description.lower() == 'template':
+            template = t
+            break
+
+    if not template:
+        print('ERROR:Template track not found')
+    else:
+        template_path = str(template.path)
+        print('DEBUG_TEMPLATE_PATH:' + template_path)
+        if '/' in template_path:
+            dir_part = template_path.rsplit('/', 1)[0]
+            new_path = dir_part + '/' + new_name + '.apx'
+        else:
+            new_path = new_name + '.apx'
+
+        new_track = template.duplicate(new_path)
+        if not new_track:
+            print('ERROR:duplicate() returned None')
+        else:
+            new_track.save()
+            print('SUCCESS:' + new_track.description)
+except Exception as e:
+    print('PYERROR:' + type(e).__name__ + ': ' + str(e))
+`;
+  const data = await runLyPython(script);
+  if (!data) return;
+  const log = data.result?.pythonLog || data.pythonLog || '';
+  dumpPyLog(log);
+  if (log.split('\n').some(l => l.startsWith('ERROR:') || l.startsWith('PYERROR:'))) {
+    const err = log.split('\n').find(l => l.startsWith('ERROR:') || l.startsWith('PYERROR:'));
+    toast(err, 'error');
+  } else if (log.includes('SUCCESS:')) {
+    appendLyLog(`Created track: "${newName}"`, 'success');
+    toast(`Track "${newName}" created`, 'success');
+    await fetchTracks();
+    selectTrack(newName);
+  }
+}
+
+// ── Play track in disguise ────────────────────────────────────────────────────
+async function playSelectedTrack() {
+  if (!lySelectedTrack) return;
+  const btn = document.getElementById('ly-play-btn');
+  btn.disabled = true;
+  btn.textContent = '▶ Playing…';
+  try {
+    const res = await fetch('/api/director/play-track', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ trackName: lySelectedTrack })
+    });
+    const r = await res.json();
+    const log = r?.result?.pythonLog || r?.pythonLog || r?.result?.log || '';
+    if (res.ok && (log.includes('SUCCESS') || !log)) {
+      toast(`▶ Playing "${lySelectedTrack}"`, 'success');
+      appendLyLog(`▶ Playing "${lySelectedTrack}"`, 'success');
+    } else {
+      const errObj = r?.error;
+      const errStr = typeof errObj === 'object'
+        ? (errObj?.status?.message || JSON.stringify(errObj))
+        : (errObj || log.split('\n').find(l => l.startsWith('ERROR:'))?.slice(6) || 'Unknown error');
+      toast(`Play failed: ${errStr}`, 'error');
+      appendLyLog(`Play failed: ${errStr}`, 'error');
+    }
+  } catch (e) {
+    toast(`Play failed: ${e.message}`, 'error');
+  } finally {
+    btn.disabled = false;
+    btn.textContent = '▶ Play';
+  }
+}
+
+// ── Rename track ──────────────────────────────────────────────────────────────
+function startRename() {
+  const input = document.getElementById('ly-track-name-input');
+  input.value = lySelectedTrack;
+  input.style.display = '';
+  document.getElementById('ly-track-name-display').style.display = 'none';
+  document.getElementById('ly-rename-btn').style.display = 'none';
+  document.getElementById('ly-rename-save-btn').style.display = '';
+  document.getElementById('ly-rename-cancel-btn').style.display = '';
+  input.focus(); input.select();
+}
+
+function cancelRename() {
+  document.getElementById('ly-track-name-input').style.display = 'none';
+  document.getElementById('ly-track-name-display').style.display = '';
+  const isTmpl = lySelectedTrack?.toLowerCase() === 'template';
+  document.getElementById('ly-rename-btn').style.display = isTmpl ? 'none' : '';
+  document.getElementById('ly-rename-save-btn').style.display = 'none';
+  document.getElementById('ly-rename-cancel-btn').style.display = 'none';
+}
+
+async function saveRename() {
+  const newName = document.getElementById('ly-track-name-input').value.trim();
+  if (!newName || newName === lySelectedTrack) { cancelRename(); return; }
+  if (newName.toLowerCase() === 'template') { toast('Cannot rename to "template"', 'warn'); return; }
+  cancelRename();
+  appendLyLog(`Renaming "${lySelectedTrack}" → "${newName}"…`, 'muted');
+
+  const oldName = lySelectedTrack;
+  const script = `
+try:
+    old_name = ${JSON.stringify(oldName)}
+    new_name = ${JSON.stringify(newName)}
+    track = None
+    for t in resourceManager.allResources(Track):
+        if t.description == old_name:
+            track = t
+            break
+    if not track:
+        print('ERROR:Track not found: ' + old_name)
+    else:
+        old_path = str(track.path)
+        if '/' in old_path:
+            dir_part = old_path.rsplit('/', 1)[0]
+            new_path = dir_part + '/' + new_name + '.apx'
+        else:
+            new_path = new_name + '.apx'
+        track.rename(new_path)
+        track.save()
+        print('SUCCESS:' + track.description)
+except Exception as e:
+    print('PYERROR:' + type(e).__name__ + ': ' + str(e))
+`;
+  const data = await runLyPython(script);
+  if (!data) return;
+  const log = data.result?.pythonLog || data.pythonLog || '';
+  dumpPyLog(log);
+  if (log.split('\n').some(l => l.startsWith('ERROR:') || l.startsWith('PYERROR:'))) {
+    // error already logged by dumpPyLog
+  } else if (log.includes('SUCCESS:')) {
+    const idx = lyTracks.indexOf(oldName);
+    if (idx !== -1) lyTracks[idx] = newName;
+    lySelectedTrack = newName;
+    document.getElementById('ly-track-name-display').textContent = newName;
+    renderTracks();
+    appendLyLog(`Renamed to "${newName}"`, 'success');
+    toast(`Renamed to "${newName}"`, 'success');
+  }
+}
+
+// ── Delete track ──────────────────────────────────────────────────────────────
+async function deleteTrack(name) {
+  if (name.toLowerCase() === 'template') { toast('Cannot delete template track', 'warn'); return; }
+  if (!confirm(`Delete track "${name}"? This cannot be undone.`)) return;
+  appendLyLog(`Deleting "${name}"…`, 'muted');
+
+  const script = `
+try:
+    track_name = ${JSON.stringify(name)}
+    track = None
+    for t in resourceManager.allResources(Track):
+        if t.description == track_name:
+            track = t
+            break
+    if not track:
+        print('ERROR:Track not found: ' + track_name)
+    else:
+        track.moveToTrash()
+        print('SUCCESS:Deleted ' + track_name)
+except Exception as e:
+    print('PYERROR:' + type(e).__name__ + ': ' + str(e))
+`;
+  const data = await runLyPython(script);
+  if (!data) return;
+  const log = data.result?.pythonLog || data.pythonLog || '';
+  dumpPyLog(log);
+  if (log.split('\n').some(l => l.startsWith('ERROR:') || l.startsWith('PYERROR:'))) {
+    // error already logged by dumpPyLog
+  } else if (log.includes('SUCCESS:')) {
+    appendLyLog(`Deleted track "${name}"`, 'success');
+    toast(`Deleted "${name}"`, 'success');
+    lyTracks = lyTracks.filter(t => t !== name);
+    if (lySelectedTrack === name) {
+      lySelectedTrack = null;
+      document.getElementById('ly-empty').style.display = '';
+      document.getElementById('ly-content').style.display = 'none';
+    }
+    renderTracks();
+  }
+}
+
+// ── Apply media ───────────────────────────────────────────────────────────────
+async function applyAllLayers() {
+  const changes = lyLayers.filter(l => lyPendingMedia[l.name] && lyPendingMedia[l.name] !== l.currentMedia);
+  if (!changes.length) { toast('No changes to apply', 'info'); return; }
+  document.getElementById('ly-apply-status').textContent = `Applying ${changes.length} change(s)…`;
+  let ok = 0;
+  for (const layer of changes) {
+    const success = await setLayerMedia(lySelectedTrack, layer.name, lyPendingMedia[layer.name]);
+    if (success) { layer.currentMedia = lyPendingMedia[layer.name]; ok++; }
+  }
+  document.getElementById('ly-apply-status').textContent = `${ok}/${changes.length} applied`;
+  if (ok === changes.length) toast(`Applied ${ok} change(s)`, 'success');
+}
+
+function openMediaPicker(layerName) {
+  lyPickerTarget = layerName;
+  document.getElementById('ly-picker-subtitle').textContent = `Layer: ${layerName}`;
+  renderPickerGrid();
+  document.getElementById('ly-picker-modal').classList.add('open');
+}
+
+function closeMediaPicker() {
+  document.getElementById('ly-picker-modal').classList.remove('open');
+  lyPickerTarget = null;
+}
+
+function renderPickerGrid() {
+  const grid = document.getElementById('ly-picker-grid');
+  if (!lyMediaFiles.length) {
+    grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1"><div class="empty-state-icon">📭</div><div class="empty-state-text">No media files — set target path in Content tab</div></div>`;
+    return;
+  }
+  const current = lyPickerTarget
+    ? (lyPendingMedia[lyPickerTarget] !== undefined ? lyPendingMedia[lyPickerTarget] : (lyLayers.find(l => l.name === lyPickerTarget)?.currentMedia || ''))
+    : '';
+  const targetPath = document.getElementById('target-path')?.value?.trim();
+  grid.innerHTML = lyMediaFiles.map(filename => {
+    const isSelected = filename === current;
+    const ext = filename.split('.').pop().toLowerCase();
+    let thumbHtml;
+    if (targetPath) {
+      const p = new URLSearchParams({ name: filename, dir: targetPath });
+      const errIcon = fileIconEmoji(filename);
+      if (IMAGE_EXTS.has(ext)) {
+        thumbHtml = `<img src="/api/thumbnail?${p}" loading="lazy" alt=""
+          onerror="this.parentElement.innerHTML='<span class=\\"ly-picker-thumb-icon\\">${errIcon}</span>'">`;
+      } else if (VIDEO_EXTS.has(ext)) {
+        thumbHtml = `<img src="/api/video-thumbnail?${p}" loading="lazy" alt=""
+          onerror="this.parentElement.innerHTML='<span class=\\"ly-picker-thumb-icon\\">${errIcon}</span>'">`;
+      } else {
+        thumbHtml = `<span class="ly-picker-thumb-icon">${fileIconEmoji(filename)}</span>`;
+      }
+    } else {
+      thumbHtml = `<span class="ly-picker-thumb-icon">${fileIconEmoji(filename)}</span>`;
+    }
+    return `<div class="ly-picker-card${isSelected ? ' selected' : ''}" onclick="selectMediaForLayer('${esc(filename)}')">
+      <div class="ly-picker-thumb">
+        ${thumbHtml}
+        ${isSelected ? `<div class="ly-picker-check">✓</div>` : ''}
+      </div>
+      <div class="ly-picker-name" title="${esc(filename)}">${esc(filename)}</div>
+    </div>`;
+  }).join('');
+}
+
+function selectMediaForLayer(filename) {
+  if (!lyPickerTarget) return;
+  const layerName = lyPickerTarget;
+  lyPendingMedia[layerName] = filename;
+  closeMediaPicker();
+  renderLayers();
+  appendLyLog(`Selected "${filename}" for layer "${layerName}"`, 'info');
+}
+
+async function setLayerMedia(trackName, layerName, mediaFile) {
+  appendLyLog(`Setting "${layerName}" → "${mediaFile}"…`, 'muted');
+  const script = `
+try:
+    track_name = ${JSON.stringify(trackName)}
+    layer_name = ${JSON.stringify(layerName)}
+    media_file = ${JSON.stringify(mediaFile)}
+    found_track = None
+    for t in resourceManager.allResources(Track):
+        if t.description == track_name:
+            found_track = t
+            break
+
+    if not found_track:
+        print('ERROR:Track not found: ' + track_name)
+    else:
+        found_layer = None
+        for l in found_track.getLeafLayers(Module):
+            if 'Video' in l.moduleType.__username__ and l.name == layer_name:
+                found_layer = l
+                break
+
+        if not found_layer:
+            print('ERROR:Layer not found: ' + layer_name)
+        else:
+            video_apx = 'objects/videoclip/' + media_file + '.apx'
+            video_clip = resourceManager.loadOrCreate(video_apx, VideoClip)
+            video_seq = found_layer.findSequence('video')
+            if not video_seq or not video_seq.sequence:
+                print('ERROR:No video sequence on layer: ' + layer_name)
+            else:
+                start_beat = found_layer.startBeat if hasattr(found_layer, 'startBeat') else 0
+                if video_seq.sequence.nKeys() > 0:
+                    video_seq.sequence.remove(0, video_seq.sequence.nKeys())
+                video_seq.sequence.setResource(start_beat, video_clip)
+                found_track.saveOnDelete()
+                print('SUCCESS:' + layer_name + ' -> ' + media_file)
+except Exception as e:
+    print('PYERROR:' + type(e).__name__ + ': ' + str(e))
+`;
+  const data = await runLyPython(script);
+  if (!data) return false;
+  const log = data.result?.pythonLog || data.pythonLog || '';
+  dumpPyLog(log);
+  if (log.split('\n').some(l => l.startsWith('ERROR:') || l.startsWith('PYERROR:'))) {
+    return false;
+  } else if (log.includes('SUCCESS:')) {
+    appendLyLog(`✓ "${layerName}" → "${mediaFile}"`, 'success');
+    return true;
+  }
+  return false;
+}
+
+// ── Layers helpers ────────────────────────────────────────────────────────────
+function dumpPyLog(log) {
+  log.split('\n').filter(Boolean).forEach(line => {
+    if (line.startsWith('PYERROR:'))    appendLyLog(line, 'error');
+    else if (line.startsWith('ERROR:')) appendLyLog(line, 'error');
+    else if (line.startsWith('DEBUG'))  appendLyLog(line, 'warn');
+    else if (line.startsWith('SUCCESS:') || line.startsWith('TRACK:') || line.startsWith('LAYER:')) { /* parsed by caller */ }
+    else if (line.trim()) appendLyLog(line, 'info');
+  });
+}
+
+async function runLyPython(script) {
+  try {
+    const r = await fetch('/api/director/python', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ script })
+    });
+    if (!r.ok) { const e = await r.json().catch(() => ({})); appendLyLog('Error: ' + (e.error || r.status), 'error'); return null; }
+    return await r.json();
+  } catch (e) { appendLyLog('Request failed: ' + e.message, 'error'); return null; }
+}
+
+// ─── Scheduler ───────────────────────────────────────────────────────────────
+
+const SC_SLOT_H   = 40;   // px per 30 min  →  80 px/hr, 1920 px/day
+const SC_SNAP     = 15;   // snap to 15 min
+const SC_MIN_DUR  = 30;   // minimum event duration in minutes
+const SC_COLORS   = ['#4a9eff','#ff6b6b','#48bb78','#e6a817','#9b59b6','#e67e22','#1abc9c','#e91e63','#00bcd4','#ff9800'];
+
+let scWeekStart  = null;
+let scEvents     = [];
+let scTracks     = [];
+let _scColorMap  = {};
+let _scInited    = false;
+let _scDragTrack = null;
+let _scActiveEvt = null;  // event being edited in modal
+
+// ── helpers ──────────────────────────────────────────────────────────────────
+
+function scMonday(d) {
+  const m = new Date(d);
+  const day = m.getDay();
+  m.setDate(m.getDate() - (day === 0 ? 6 : day - 1));
+  m.setHours(0, 0, 0, 0);
+  return m;
+}
+function scMinToY(min) { return (min / 30) * SC_SLOT_H; }
+function scYToMin(y)   { return Math.round((y / SC_SLOT_H * 30) / SC_SNAP) * SC_SNAP; }
+function scColY(col, clientY) { return Math.max(0, clientY - col.getBoundingClientRect().top); }
+
+function scTrackColor(name) {
+  if (!_scColorMap[name]) {
+    _scColorMap[name] = SC_COLORS[Object.keys(_scColorMap).length % SC_COLORS.length];
+  }
+  return _scColorMap[name];
+}
+
+function scFmtMin(min) {
+  const h = Math.floor(min / 60) % 24, m = min % 60;
+  const ampm = h >= 12 ? 'pm' : 'am';
+  const hh   = h === 0 ? 12 : h > 12 ? h - 12 : h;
+  return `${hh}:${String(m).padStart(2,'0')}${ampm}`;
+}
+
+function scISODate(d) {
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+}
+
+function scLocalDate(isoDate, totalMin) {
+  const [y, mo, dd] = isoDate.split('-').map(Number);
+  return new Date(y, mo - 1, dd, Math.floor(totalMin / 60), totalMin % 60, 0);
+}
+
+// ── init / load ───────────────────────────────────────────────────────────────
+
+async function schedInit() {
+  if (_scInited) { renderSched(); return; }
+  _scInited = true;
+  scWeekStart = scMonday(new Date());
+  await Promise.all([scLoadEvents(), scLoadTracks()]);
+  renderSched();
+  setTimeout(() => {
+    const scr = document.getElementById('sc-scroll');
+    if (scr) {
+      const nowMin = new Date().getHours() * 60 + new Date().getMinutes();
+      scr.scrollTop = Math.max(0, scMinToY(nowMin) - 180);
+    }
+  }, 80);
+  setInterval(scUpdateNowLine, 60000);
+}
+
+async function scLoadEvents() {
+  try { scEvents = await fetch('/api/schedule').then(r => r.json()); }
+  catch { scEvents = []; }
+}
+
+async function scLoadTracks() {
+  const el = document.getElementById('sc-track-list');
+  if (el) el.innerHTML = '<div class="sc-track-empty">Loading…</div>';
+  try {
+    const r = await fetch('/api/director/python', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ script: `tracks = resourceManager.allResources(Track)\nfor t in sorted(tracks, key=lambda x: x.description):\n    print('TRACK:' + t.description)` })
+    }).then(r => r.json());
+    const log = r?.result?.pythonLog || r?.pythonLog || '';
+    scTracks = log.split('\n').filter(l => l.startsWith('TRACK:')).map(l => l.slice(6).trim()).filter(Boolean);
+  } catch { scTracks = []; }
+  scRenderTracks();
+}
+
+function scRenderTracks() {
+  const el = document.getElementById('sc-track-list');
+  if (!el) return;
+  if (!scTracks.length) {
+    el.innerHTML = '<div class="sc-track-empty">No tracks found.<br>Connect a Director in Admin.</div>';
+    return;
+  }
+  el.innerHTML = scTracks.map(name => `
+    <div class="sc-track-chip" draggable="true"
+         ondragstart="scTrackDragStart(event,'${esc(name)}')"
+         ondragend="scTrackDragEnd()">
+      <div class="sc-track-dot" style="background:${scTrackColor(name)}"></div>
+      <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(name)}</span>
+    </div>`).join('');
+}
+
+// ── render calendar ───────────────────────────────────────────────────────────
+
+const SC_DAY_NAMES = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+
+function renderSched() {
+  if (!scWeekStart) return;
+
+  // Week label
+  const wEnd = new Date(scWeekStart); wEnd.setDate(wEnd.getDate() + 6);
+  const fmtD = d => d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+  document.getElementById('sc-nav-label').textContent =
+    `${fmtD(scWeekStart)} – ${fmtD(wEnd)}, ${wEnd.getFullYear()}`;
+
+  // Day headers
+  const today = new Date(); today.setHours(0,0,0,0);
+  let hHtml = '<div class="sc-gutter-head"></div>';
+  for (let i = 0; i < 7; i++) {
+    const d = new Date(scWeekStart); d.setDate(d.getDate() + i);
+    const isToday = d.getTime() === today.getTime();
+    const numHtml = isToday
+      ? `<div class="sc-day-num"><span class="sc-today-num">${d.getDate()}</span></div>`
+      : `<div class="sc-day-num">${d.getDate()}</div>`;
+    hHtml += `<div class="sc-day-head${isToday ? ' sc-today' : ''}">
+      <div class="sc-day-name">${SC_DAY_NAMES[i]}</div>${numHtml}</div>`;
+  }
+  document.getElementById('sc-day-headers').innerHTML = hHtml;
+
+  // Time gutter
+  let gHtml = '';
+  for (let h = 0; h < 24; h++) {
+    const lbl = h === 0 ? '12am' : h < 12 ? `${h}am` : h === 12 ? '12pm' : `${h-12}pm`;
+    gHtml += `<div class="sc-time-lbl" style="top:${scMinToY(h*60)}px">${lbl}</div>`;
+  }
+  document.getElementById('sc-gutter').innerHTML = gHtml;
+
+  // Day columns
+  const colsEl = document.getElementById('sc-cols');
+  // Keep the now-line element, remove old columns
+  const nowLine = document.getElementById('sc-now-line');
+  colsEl.innerHTML = '';
+  colsEl.appendChild(nowLine);
+
+  for (let i = 0; i < 7; i++) {
+    const d = new Date(scWeekStart); d.setDate(d.getDate() + i);
+    const col = document.createElement('div');
+    col.className = 'sc-col';
+    col.dataset.dayIdx  = i;
+    col.dataset.dayDate = scISODate(d);
+
+    let bgHtml = '';
+    for (let h = 0; h < 24; h++) {
+      bgHtml += `<div class="sc-grid-line" style="top:${scMinToY(h*60)}px"></div>`;
+      bgHtml += `<div class="sc-grid-line sc-half" style="top:${scMinToY(h*60+30)}px"></div>`;
+    }
+    col.innerHTML = bgHtml;
+
+    col.addEventListener('dragover',  e => scColDragOver(e, col));
+    col.addEventListener('dragleave', () => scColDragLeave(col));
+    col.addEventListener('drop',      e => scColDrop(e, col));
+    colsEl.appendChild(col);
+  }
+
+  scRenderEvents();
+  scUpdateNowLine();
+}
+
+function scRenderEvents() {
+  document.querySelectorAll('.sc-event, .sc-ghost').forEach(e => e.remove());
+  for (const evt of scEvents) {
+    for (const occ of scOccurrences(evt)) {
+      scPlaceEvent(evt, occ.dayIdx, occ.startMin, occ.endMin);
+    }
+  }
+}
+
+function scOccurrences(evt) {
+  const start  = new Date(evt.startTime);
+  const end    = new Date(evt.endTime);
+  const durMin = Math.round((end - start) / 60000);
+  const sMin   = start.getHours() * 60 + start.getMinutes();
+  const result = [];
+  for (let i = 0; i < 7; i++) {
+    const col = new Date(scWeekStart); col.setDate(col.getDate() + i);
+    let match = false;
+    if (evt.repeat === 'none') {
+      const evtDay = new Date(start); evtDay.setHours(0,0,0,0);
+      match = col.getTime() === evtDay.getTime();
+    } else if (evt.repeat === 'daily') {
+      match = true;
+    } else if (evt.repeat === 'weekly') {
+      match = col.getDay() === start.getDay();
+    }
+    if (match) result.push({ dayIdx: i, startMin: sMin, endMin: sMin + durMin });
+  }
+  return result;
+}
+
+function scPlaceEvent(evt, dayIdx, startMin, endMin) {
+  const col = document.querySelector(`.sc-col[data-day-idx="${dayIdx}"]`);
+  if (!col) return;
+  const durMin = endMin - startMin;
+  const color  = scTrackColor(evt.trackName);
+  const repBadge = evt.repeat !== 'none' ? ` <span class="sc-evt-rep">↻</span>` : '';
+
+  const el = document.createElement('div');
+  el.className = 'sc-event';
+  el.dataset.evtId = evt.id;
+  el.style.cssText = `top:${scMinToY(startMin)}px;height:${Math.max(SC_SLOT_H * 0.8, scMinToY(durMin))}px;background:${color}`;
+  el.innerHTML = `
+    <div class="sc-evt-body">
+      <div class="sc-evt-title">${esc(evt.trackName)}</div>
+      <div class="sc-evt-time">${scFmtMin(startMin)}–${scFmtMin(endMin % 1440)}${repBadge}</div>
+    </div>
+    <div class="sc-resize-handle"></div>`;
+
+  // Click body → open edit modal
+  el.querySelector('.sc-evt-body').addEventListener('click', e => {
+    e.stopPropagation();
+    scOpenModal(evt, startMin, endMin);
+  });
+
+  // Move (mousedown on body, not resize)
+  el.querySelector('.sc-evt-body').addEventListener('mousedown', e => {
+    if (e.button !== 0) return;
+    e.preventDefault();
+    scStartMove(e, evt, dayIdx, startMin, durMin);
+  });
+
+  // Resize
+  el.querySelector('.sc-resize-handle').addEventListener('mousedown', e => {
+    if (e.button !== 0) return;
+    e.preventDefault(); e.stopPropagation();
+    scStartResize(e, evt, dayIdx, startMin, durMin);
+  });
+
+  col.appendChild(el);
+}
+
+// ── move ──────────────────────────────────────────────────────────────────────
+
+function scStartMove(e, evt, origDayIdx, origStartMin, durMin) {
+  const evtEl = e.currentTarget.parentElement;
+  let curDayIdx   = origDayIdx;
+  let curStartMin = origStartMin;
+  let moved = false;
+
+  function onMove(ev) {
+    const cols = [...document.querySelectorAll('.sc-col')];
+    let targetCol = null;
+    for (const c of cols) {
+      const r = c.getBoundingClientRect();
+      if (ev.clientX >= r.left && ev.clientX <= r.right) { targetCol = c; break; }
+    }
+    if (!targetCol) return;
+    const newDay  = +targetCol.dataset.dayIdx;
+    const y       = scColY(targetCol, ev.clientY);
+    const newStart = Math.max(0, Math.min(scYToMin(y), 24*60 - durMin));
+    if (newDay !== curDayIdx || newStart !== curStartMin) {
+      curDayIdx = newDay; curStartMin = newStart; moved = true;
+      evtEl.style.top = `${scMinToY(newStart)}px`;
+      evtEl.querySelector('.sc-evt-time').textContent =
+        `${scFmtMin(newStart)}–${scFmtMin((newStart+durMin) % 1440)}${evt.repeat !== 'none' ? ' ↻' : ''}`;
+      if (evtEl.parentElement !== targetCol) targetCol.appendChild(evtEl);
+    }
+  }
+
+  async function onUp() {
+    document.removeEventListener('mousemove', onMove);
+    if (!moved) return;
+    const col = document.querySelector(`.sc-col[data-day-idx="${curDayIdx}"]`);
+    if (!col) return;
+    const startDt = scLocalDate(col.dataset.dayDate, curStartMin);
+    const endDt   = scLocalDate(col.dataset.dayDate, curStartMin + durMin);
+    await scSaveEvent({ ...evt, startTime: startDt.toISOString(), endTime: endDt.toISOString() });
+    scRenderEvents();
+  }
+
+  document.addEventListener('mousemove', onMove);
+  document.addEventListener('mouseup', onUp, { once: true });
+}
+
+// ── resize ────────────────────────────────────────────────────────────────────
+
+function scStartResize(e, evt, dayIdx, startMin, origDurMin) {
+  const evtEl   = e.currentTarget.parentElement;
+  const col     = evtEl.parentElement;
+  const startY  = e.clientY;
+  let curDurMin = origDurMin;
+
+  function onMove(ev) {
+    const dy = ev.clientY - startY;
+    curDurMin = Math.max(SC_MIN_DUR, Math.round((origDurMin + dy / SC_SLOT_H * 30) / SC_SNAP) * SC_SNAP);
+    evtEl.style.height = `${scMinToY(curDurMin)}px`;
+    evtEl.querySelector('.sc-evt-time').textContent =
+      `${scFmtMin(startMin)}–${scFmtMin((startMin+curDurMin) % 1440)}${evt.repeat !== 'none' ? ' ↻' : ''}`;
+  }
+
+  async function onUp() {
+    document.removeEventListener('mousemove', onMove);
+    if (curDurMin === origDurMin) return;
+    const startDt = scLocalDate(col.dataset.dayDate, startMin);
+    const endDt   = scLocalDate(col.dataset.dayDate, startMin + curDurMin);
+    await scSaveEvent({ ...evt, startTime: startDt.toISOString(), endTime: endDt.toISOString() });
+    scRenderEvents();
+  }
+
+  document.addEventListener('mousemove', onMove);
+  document.addEventListener('mouseup', onUp, { once: true });
+}
+
+// ── drag from track panel ─────────────────────────────────────────────────────
+
+function scTrackDragStart(e, name) {
+  _scDragTrack = name;
+  e.dataTransfer.effectAllowed = 'copy';
+  e.dataTransfer.setData('text/plain', name);
+}
+function scTrackDragEnd() { _scDragTrack = null; }
+
+function scColDragOver(e, col) {
+  if (!_scDragTrack) return;
+  e.preventDefault();
+  e.dataTransfer.dropEffect = 'copy';
+  const y       = scColY(col, e.clientY);
+  const snapMin = Math.max(0, scYToMin(y));
+  let ghost = col.querySelector('.sc-ghost');
+  if (!ghost) {
+    ghost = document.createElement('div');
+    ghost.className = 'sc-ghost';
+    col.appendChild(ghost);
+  }
+  const color = scTrackColor(_scDragTrack);
+  ghost.style.cssText = `top:${scMinToY(snapMin)}px;height:${scMinToY(60)}px;background:${color}22;border-color:${color}`;
+}
+
+function scColDragLeave(col) { col.querySelector('.sc-ghost')?.remove(); }
+
+async function scColDrop(e, col) {
+  e.preventDefault();
+  col.querySelector('.sc-ghost')?.remove();
+  if (!_scDragTrack) return;
+  const y        = scColY(col, e.clientY);
+  const startMin = Math.max(0, Math.min(scYToMin(y), 23*60));
+  const endMin   = Math.min(startMin + 60, 24*60);
+  const startDt  = scLocalDate(col.dataset.dayDate, startMin);
+  const endDt    = scLocalDate(col.dataset.dayDate, endMin);
+  const trackName = _scDragTrack;
+  _scDragTrack = null;
+  await scSaveEvent({
+    id: `evt_${Date.now()}`, trackName,
+    startTime: startDt.toISOString(), endTime: endDt.toISOString(), repeat: 'none'
+  });
+  scRenderEvents();
+}
+
+// ── modal ─────────────────────────────────────────────────────────────────────
+
+function scOpenModal(evt, startMin, endMin) {
+  _scActiveEvt = evt;
+  document.getElementById('sc-modal-track').textContent = evt.trackName;
+  document.getElementById('sc-modal-time').textContent  = `${scFmtMin(startMin)} – ${scFmtMin(endMin % 1440)}`;
+  document.querySelector(`input[name="sc-rep"][value="${evt.repeat || 'none'}"]`).checked = true;
+  document.getElementById('sc-modal').classList.add('open');
+}
+
+function scCloseModal() {
+  document.getElementById('sc-modal').classList.remove('open');
+  _scActiveEvt = null;
+}
+
+async function scSaveFromModal() {
+  if (!_scActiveEvt) return;
+  const repeat = document.querySelector('input[name="sc-rep"]:checked')?.value || 'none';
+  await scSaveEvent({ ..._scActiveEvt, repeat });
+  scCloseModal();
+  scRenderEvents();
+}
+
+async function scDeleteFromModal() {
+  if (!_scActiveEvt) return;
+  const id = _scActiveEvt.id;
+  scCloseModal();
+  await fetch(`/api/schedule/${id}`, { method: 'DELETE' });
+  scEvents = scEvents.filter(e => e.id !== id);
+  scRenderEvents();
+}
+
+// ── persistence ───────────────────────────────────────────────────────────────
+
+async function scSaveEvent(evt) {
+  const saved = await fetch('/api/schedule', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(evt)
+  }).then(r => r.json()).catch(() => ({ event: evt }));
+  scEvents = scEvents.filter(e => e.id !== evt.id);
+  scEvents.push(saved.event || evt);
+}
+
+// ── navigation ────────────────────────────────────────────────────────────────
+
+function scPrevWeek() { scWeekStart.setDate(scWeekStart.getDate() - 7); renderSched(); }
+function scNextWeek() { scWeekStart.setDate(scWeekStart.getDate() + 7); renderSched(); }
+function scToday()    { scWeekStart = scMonday(new Date()); renderSched(); }
+
+// ── now-line ──────────────────────────────────────────────────────────────────
+
+function scUpdateNowLine() {
+  const line = document.getElementById('sc-now-line');
+  if (!line) return;
+  const today = new Date(); today.setHours(0,0,0,0);
+  const todayCol = document.querySelector(`.sc-col[data-day-date="${scISODate(today)}"]`);
+  if (!todayCol) { line.style.display = 'none'; return; }
+  const nowMin = new Date().getHours() * 60 + new Date().getMinutes();
+  line.style.display = 'block';
+  line.style.top     = `${scMinToY(nowMin)}px`;
+  line.style.left    = `${todayCol.offsetLeft}px`;
+  line.style.width   = `${todayCol.offsetWidth}px`;
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+
+function appendLyLog(line, cls = 'info') {
+  const body = document.getElementById('ly-log');
+  body.querySelector('[style*="italic"]')?.remove();
+  const el = document.createElement('div');
+  el.className = `log-line log-${cls}`;
+  el.textContent = `[${ts()}] ${line}`;
+  body.appendChild(el); body.scrollTop = body.scrollHeight;
+}
+
+function clearLyLog() {
+  document.getElementById('ly-log').innerHTML = '<span style="color:var(--muted);font-style:italic">Cleared</span>';
+}
+
+// ─── Home Dashboard ───────────────────────────────────────────────────────────
+
+let _hmInited    = false;
+let _hmPollTimer = null;
+let _hmFpsWs     = null;
+let _hmClockTimer = null;
+
+const SC_COLORS_HM = ['#4a9eff','#ff6b6b','#48bb78','#e6a817','#9b59b6','#e67e22','#1abc9c','#e91e63','#00bcd4','#ff9800'];
+const _hmColorMap = {};
+function hmTrackColor(name) {
+  if (!_hmColorMap[name]) _hmColorMap[name] = SC_COLORS_HM[Object.keys(_hmColorMap).length % SC_COLORS_HM.length];
+  return _hmColorMap[name];
+}
+
+function homeInit() {
+  if (!_hmInited) {
+    _hmInited = true;
+    hmStartClock();
+    hmPoll();
+    _hmPollTimer = setInterval(hmPoll, 15000);
+  }
+}
+
+function hmStartClock() {
+  function tick() {
+    const now = new Date();
+    const pad = n => String(n).padStart(2, '0');
+    document.getElementById('hm-clock').textContent =
+      `${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
+    document.getElementById('hm-date').textContent =
+      now.toLocaleDateString(undefined, { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+  }
+  tick();
+  _hmClockTimer = setInterval(tick, 1000);
+}
+
+async function hmPoll() {
+  let data;
+  try { data = await fetch('/api/home').then(r => r.json()); }
+  catch { return; }
+
+  // Hero
+  document.getElementById('hm-hostname').textContent = data.hostname || 'Disguise CMS';
+  const dirStr = data.director.ip ? `Director: ${data.director.ip}:${data.director.port}` : 'Director not configured';
+  document.getElementById('hm-hero-sub').textContent = dirStr;
+
+  // NAS stats
+  document.getElementById('hm-file-count').textContent = data.nas.fileCount ?? '--';
+  document.getElementById('hm-video-count').textContent = `${data.nas.videoCount ?? 0} videos`;
+
+  // Schedule count
+  const count = data.upcoming.length;
+  document.getElementById('hm-evt-count').textContent = count;
+  document.getElementById('hm-evt-sub').textContent = count === 1 ? 'event' : 'events';
+
+  // Director stat card
+  if (data.director.ip) {
+    document.getElementById('hm-dir-stat').textContent = data.director.ip.split('.').pop();
+    document.getElementById('hm-dir-sub').textContent = `port ${data.director.port}`;
+  } else {
+    document.getElementById('hm-dir-stat').textContent = '—';
+    document.getElementById('hm-dir-sub').textContent = 'Not configured';
+  }
+
+  // Director row
+  const hostEl = document.getElementById('hm-dir-host');
+  const badgeEl = document.getElementById('hm-dir-badge');
+  if (data.director.ip) {
+    hostEl.textContent = `${data.director.ip}:${data.director.port}`;
+    badgeEl.textContent = '●';
+    badgeEl.className = 'hm-dir-status ok';
+    hmConnectFps(data.director.ip, data.director.port);
+  } else {
+    hostEl.textContent = 'Not configured — go to Admin';
+    badgeEl.textContent = 'Offline';
+    badgeEl.className = 'hm-dir-status err';
+  }
+
+  // NAS path row
+  document.getElementById('hm-nas-path').textContent = data.nas.path || '— configure in Admin';
+
+  // Schedule list
+  hmRenderSchedule(data.upcoming);
+}
+
+function hmRenderSchedule(events) {
+  const el = document.getElementById('hm-schedule');
+  if (!events.length) {
+    el.innerHTML = '<div class="hm-empty">No events scheduled in the next 24 hours</div>';
+    return;
+  }
+  el.innerHTML = events.map(evt => {
+    const dt = new Date(evt.nextTime);
+    const now = new Date();
+    const diffMin = Math.round((dt - now) / 60000);
+    const timeStr = dt.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
+    const relStr = diffMin < 1 ? 'now' : diffMin < 60 ? `in ${diffMin}m` : `in ${Math.round(diffMin/60)}h`;
+    const repLabel = evt.repeat !== 'none' ? `<span class="hm-evt-rep">${evt.repeat}</span>` : '';
+    const color = hmTrackColor(evt.trackName);
+    return `<div class="hm-evt">
+      <div class="hm-evt-dot" style="background:${color}"></div>
+      <div class="hm-evt-time">${timeStr} <span style="color:var(--muted);font-size:10px">(${relStr})</span></div>
+      <div class="hm-evt-track">${esc(evt.trackName)}</div>
+      ${repLabel}
+    </div>`;
+  }).join('');
+}
+
+function hmConnectFps(ip, port) {
+  if (_hmFpsWs && (_hmFpsWs.readyState === WebSocket.OPEN || _hmFpsWs.readyState === WebSocket.CONNECTING)) return;
+  const fpsEl  = document.getElementById('hm-fps');
+  const subEl  = document.getElementById('hm-fps-sub');
+  try {
+    _hmFpsWs = new WebSocket(`ws://${ip}:${port}/api/session/liveupdate`);
+    _hmFpsWs.onopen = () => {
+      subEl.textContent = 'Connected';
+      _hmFpsWs.send(JSON.stringify({
+        subscribe: {
+          object: 'subsystem:MonitoringManager.findLocalMonitor("fps")',
+          properties: ['object.seriesAverage("Actual", 1)'],
+          configuration: { updateFrequencyMs: 1000 }
+        }
+      }));
+    };
+    _hmFpsWs.onmessage = e => {
+      try {
+        const msg = JSON.parse(e.data);
+        if (msg.valuesChanged && msg.valuesChanged.length) {
+          const fps = parseFloat(msg.valuesChanged[0].value);
+          if (!isNaN(fps)) {
+            fpsEl.textContent = fps.toFixed(1);
+            fpsEl.className = 'hm-stat-val hm-fps' + (fps < 20 ? ' err' : fps < 50 ? ' warn' : '');
+            subEl.textContent = 'Live';
+          }
+        }
+      } catch {}
+    };
+    _hmFpsWs.onclose = () => {
+      subEl.textContent = 'Disconnected';
+      fpsEl.textContent = '--';
+      fpsEl.className = 'hm-stat-val hm-fps';
+      _hmFpsWs = null;
+    };
+    _hmFpsWs.onerror = () => {
+      subEl.textContent = 'Connection error';
+      _hmFpsWs = null;
+    };
+  } catch {
+    subEl.textContent = 'WebSocket unavailable';
+  }
+}
+
+// Auto-start home tab on load
+homeInit();
+</script>
+</body>
+</html>

@@ -1,0 +1,68 @@
+{
+  "name": "disguise-cms",
+  "version": "1.0.0",
+  "description": "Disguise Content Management System",
+  "author": "disguise",
+  "main": "electron/main.js",
+  "scripts": {
+    "start": "node server.js",
+    "app": "electron .",
+    "install-service": "node install-service.js",
+    "uninstall-service": "node uninstall-service.js",
+    "dist": "electron-builder build --win --x64"
+  },
+  "dependencies": {
+    "axios": "^1.6.0",
+    "cors": "^2.8.5",
+    "express": "^4.18.2",
+    "ffmpeg-static": "^5.3.0",
+    "multer": "^2.1.1",
+    "multicast-dns": "^7.2.5",
+    "node-windows": "^1.0.0-beta.8",
+    "ws": "^8.16.0"
+  },
+  "devDependencies": {
+    "electron": "^33.4.11",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "one.disguise.cms",
+    "productName": "Disguise CMS",
+    "copyright": "Copyright © 2024 disguise",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "electron/**/*",
+      "app-window/**/*",
+      "public/**/*",
+      "server.js",
+      "install-service.js",
+      "uninstall-service.js",
+      "package.json",
+      "node_modules/**/*",
+      "!node_modules/.cache",
+      "!**/*.md"
+    ],
+    "asarUnpack": [
+      "install-service.js",
+      "uninstall-service.js"
+    ],
+    "win": {
+      "target": [
+        { "target": "nsis", "arch": ["x64"] }
+      ],
+      "legalTrademarks": "disguise",
+      "signtoolOptions": {
+        "publisherName": "disguise"
+      }
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Disguise CMS"
+    }
+  }
+}
