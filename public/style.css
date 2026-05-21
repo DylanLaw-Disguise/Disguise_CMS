@@ -17,6 +17,20 @@
   --font:     'Inter', 'Segoe UI', system-ui, sans-serif;
 }
 
+[data-theme="light"] {
+  --bg: #f0f2f5; --surface: #ffffff; --raised: #f8f9fa;
+  --border: #e1e4ea; --text: #1a1d27; --muted: #6b7280;
+}
+[data-theme="blue"] {
+  --accent: #1d6adb; --accent2: #5b3ac4;
+}
+[data-theme="warm"] {
+  --accent: #e05c2a; --accent2: #c0392b;
+}
+[data-theme="green"] {
+  --accent: #1fa96a; --accent2: #148a54;
+}
+
 html, body {
   height: 100%;
   background: var(--bg);

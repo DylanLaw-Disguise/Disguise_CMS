@@ -16,8 +16,20 @@
     .tab-btn-label { font-size: 9px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; line-height: 1.3; }
     .tab-panels { flex: 1; min-width: 0; overflow: hidden; position: relative; }
     .tab-panel { display: none; width: 100%; height: 100%; overflow: hidden; }
+
+    /* ── Mobile portrait: bottom tab bar ── */
+    @media (max-width: 540px) {
+      .shell { flex-direction: column; }
+      .tab-nav { width: 100%; height: 56px; flex-direction: row; flex-shrink: 0; order: 1;
+        border-right: none; border-top: 1px solid var(--border); padding: 0; gap: 0; }
+      .tab-btn { flex: 1; border-radius: 0; margin: 0; padding: 6px 2px 7px; gap: 2px; }
+      .tab-btn-icon { font-size: 18px; }
+      .tab-btn-label { font-size: 8px; letter-spacing: 0; }
+      .tab-panels { order: 0; min-height: 0; }
+    }
     #tab-home.active      { display: flex; flex-direction: column; overflow-y: auto; }
-    #tab-cms.active       { display: grid; grid-template-columns: 290px 1fr; }
+    #tab-cms.active { display: flex !important; flex-direction: column; position: relative; overflow: hidden; }
+    #tab-cms .nas-panel { flex: 1; min-height: 0; border-right: none; border-bottom: none; width: 100%; }
     #tab-timeline.active  { display: flex; flex-direction: column; }
     #tab-scheduler.active { display: flex; }
 
@@ -76,10 +88,10 @@
     .new-folder-bar .input { flex: 1; font-size: 11px; padding: 5px 8px; }
 
     /* ── File grid ── */
-    .file-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(82px, 1fr)); gap: 5px; padding: 8px; overflow-y: auto; align-content: start; flex: 1; min-height: 0; }
-    .dg-grid { grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 8px; padding: 8px 14px 14px; }
+    .file-grid { display: flex; flex-wrap: wrap; gap: 10px; padding: 12px; align-content: start; overflow-y: auto; flex: 1; min-height: 0; }
+    .dg-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 8px; padding: 8px 14px 14px; flex: none; }
 
-    .file-card { border-radius: 7px; border: 2px solid transparent; cursor: pointer; transition: border-color 0.45s, background 0.12s; overflow: hidden; background: var(--bg); position: relative; user-select: none; }
+    .file-card { width: 110px; flex-shrink: 0; border-radius: 7px; border: 2px solid transparent; cursor: pointer; transition: border-color 0.45s, background 0.12s; overflow: hidden; background: var(--bg); position: relative; user-select: none; }
     .file-card:hover { border-color: var(--border); }
     .file-card.selected { border-color: var(--accent); background: rgba(79,142,247,.1); }
     .file-card.folder-card:hover { border-color: rgba(245,166,35,.4); }
@@ -87,6 +99,8 @@
     .file-card.not-on-server { border-color: rgba(245,166,35,.32); }
     .file-card.needs-conversion { border-color: rgba(255,50,180,.65); }
     .file-card.needs-conversion .card-ext { background: rgba(255,50,180,.55); color: #fff; }
+    .file-card.writing { border-color: rgba(245,166,35,.8) !important; }
+    .card-writing-badge { position: absolute; top: 4px; right: 4px; width: 18px; height: 18px; border-radius: 50%; background: rgba(245,166,35,.95); color: #000; font-size: 11px; font-weight: 900; display: flex; align-items: center; justify-content: center; box-shadow: 0 1px 4px rgba(0,0,0,.5); z-index: 3; }
 
     /* ── Convert confirm modal ── */
     .conv-modal { position: fixed; inset: 0; z-index: 500; display: none; align-items: center; justify-content: center; }
@@ -99,6 +113,60 @@
     .conv-modal-body { padding: 14px 20px; font-size: 13px; color: var(--muted); line-height: 1.6; }
     .conv-modal-footer { padding: 10px 16px 16px; display: flex; gap: 10px; justify-content: flex-end; }
     .action-row-mobile { display: none; }
+
+    /* ── Bottom action strip ── */
+    .cms-strip{flex-shrink:0;background:var(--surface);border-top:1px solid var(--border);padding:10px 16px;z-index:10;}
+    .cms-strip-inner{display:flex;align-items:center;gap:10px;}
+    .cms-status-area{flex:1;display:flex;align-items:center;gap:8px;min-width:0;overflow:hidden;}
+    .cms-status-dot{width:8px;height:8px;border-radius:50%;background:var(--border);flex-shrink:0;transition:background 0.3s;}
+    .cms-status-dot.ok{background:var(--success);} .cms-status-dot.warn{background:var(--warning);} .cms-status-dot.err{background:var(--danger);}
+    .cms-status-text{font-size:12px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:monospace;}
+    .cms-sel-badge{font-size:11px;background:var(--accent);color:#fff;padding:2px 8px;border-radius:10px;font-weight:600;flex-shrink:0;}
+    #push-main-btn{padding:9px 18px;font-size:13px;border-radius:10px;}
+    .cms-mini-prog-track{height:3px;background:var(--border);border-radius:2px;overflow:hidden;margin-top:8px;}
+    .cms-mini-prog-fill{height:100%;background:var(--accent);border-radius:2px;width:0%;transition:width 0.3s;}
+    .cms-mini-prog-fill.done{background:var(--success);}
+    .cms-mini-prog-text{font-size:10px;color:var(--muted);margin-top:3px;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+
+    /* ── Cog drawer ── */
+    .cms-cog-drawer{max-height:0;overflow:hidden;transition:max-height 0.3s cubic-bezier(0.4,0,0.2,1);background:var(--raised);border-top:1px solid var(--border);flex-shrink:0;}
+    .cms-cog-drawer.open{max-height:65vh;overflow-y:auto;}
+    .cog-row{display:flex;align-items:center;gap:8px;padding:10px 16px;border-bottom:1px solid var(--border);flex-wrap:wrap;}
+    .cog-row:last-child{border-bottom:none;}
+    .cog-section-lbl{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.6px;color:var(--muted);flex-shrink:0;}
+
+    /* ── Upload FAB ── */
+    .upload-fab{position:fixed;bottom:80px;right:20px;z-index:200;touch-action:none;user-select:none;}
+    .fab-btn{width:54px;height:54px;border-radius:50%;background:var(--accent);border:none;cursor:pointer;font-size:22px;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 18px rgba(79,142,247,.45);transition:transform 0.15s,box-shadow 0.15s;touch-action:none;-webkit-tap-highlight-color:transparent;}
+    .fab-btn:hover{transform:scale(1.07);}  .fab-btn:active{transform:scale(0.94);}
+    .fab-panel{position:absolute;bottom:62px;right:0;width:min(320px,calc(100vw - 40px));background:var(--surface);border:1px solid var(--border);border-radius:16px;overflow:hidden;box-shadow:0 8px 40px rgba(0,0,0,.5);animation:fabIn 0.15s ease;}
+    @keyframes fabIn{from{opacity:0;transform:scale(0.95) translateY(8px);}to{opacity:1;transform:scale(1) translateY(0);}}
+    .fab-panel-head{display:flex;align-items:center;justify-content:space-between;padding:12px 14px;border-bottom:1px solid var(--border);font-size:13px;font-weight:600;}
+    .fab-panel .drop-zone{margin:12px;padding:16px 16px 14px;border:2px dashed var(--border);border-radius:10px;text-align:center;font-size:12px;color:var(--muted);line-height:1.6;transition:all 0.2s;}
+    .fab-panel .drop-zone.drag-over{border-color:var(--accent);color:var(--accent);background:rgba(79,142,247,.04);}
+    .fab-panel .drop-zone input[type="file"]{display:none;}
+    .dz-btns{display:flex;gap:8px;justify-content:center;margin-top:10px;}
+    .dz-btn{font-size:11px;padding:5px 14px;cursor:pointer;}
+    .fab-panel .upload-queue{max-height:140px;overflow-y:auto;padding:0 12px 12px;display:flex;flex-direction:column;gap:4px;}
+
+    /* ── Home background ── */
+    #tab-home { position: relative; }
+    .hm-wrap { position: relative; z-index: 1; }
+    #tab-home .hm-hero,
+    #tab-home .hm-stat,
+    #tab-home .hm-evt,
+    #tab-home .hm-dir-row { backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); background: rgba(14,15,17,.72) !important; border-color: rgba(255,255,255,.08) !important; }
+
+    /* ── Theme picker ── */
+    .theme-picker{position:fixed;top:60px;right:16px;z-index:500;background:var(--surface);border:1px solid var(--border);border-radius:12px;overflow:hidden;box-shadow:0 8px 32px rgba(0,0,0,.5);width:210px;display:none;}
+    .theme-picker.open{display:block;animation:fabIn 0.15s ease;}
+    .theme-picker-head{padding:10px 14px;border-bottom:1px solid var(--border);font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.6px;color:var(--muted);}
+    .theme-swatch{display:flex;align-items:center;gap:10px;padding:8px 14px;cursor:pointer;font-size:13px;transition:background 0.1s;}
+    .theme-swatch:hover{background:var(--raised);}
+    .theme-swatch.active{color:var(--accent);}
+    .theme-dot{width:14px;height:14px;border-radius:50%;flex-shrink:0;}
+    .theme-custom-row{padding:10px 14px;border-top:1px solid var(--border);display:flex;align-items:center;gap:8px;}
+    .theme-accent-picker{width:32px;height:32px;border-radius:50%;border:2px solid var(--border);cursor:pointer;padding:2px;background:none;flex-shrink:0;}
 
     .card-thumb { width: 100%; aspect-ratio: 16/9; display: flex; align-items: center; justify-content: center; background: #0a0b0d; overflow: hidden; position: relative; }
     .card-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
@@ -164,19 +232,6 @@
     .s-sep { width: 1px; height: 12px; background: var(--border); }
     .sel-pill { font-size: 11px; color: var(--accent); font-weight: 600; }
 
-    @media (max-width: 680px) {
-      #tab-cms.active { grid-template-columns: 1fr; grid-template-rows: 1fr auto; }
-      .nas-panel { border-right: none; border-bottom: 1px solid var(--border); }
-      .main-area { overflow: visible; flex-shrink: 0; }
-      .action-bar { padding: 8px 10px; gap: 5px; }
-      .action-row-desktop { display: none !important; }
-      .action-row-mobile { display: flex !important; }
-      .dg-head, #target-list, .status-bar { display: none !important; }
-      #log-wrap { display: none !important; }
-      #tx-progress-wrap { margin-top: 0; }
-      .drop-zone { padding: 8px 10px; }
-      .nas-head .input { width: 70px; }
-    }
 
     /* ── Layers panel ── */
     .ly-shell { display: flex; flex: 1; overflow: hidden; min-height: 0; }
@@ -223,9 +278,6 @@
     .ly-layer-change-btn { flex-shrink: 0; font-size: 12px; padding: 6px 12px; border-radius: 7px; background: var(--border); color: var(--text); border: none; cursor: pointer; touch-action: manipulation; transition: background 0.12s; }
     .ly-layer-change-btn:hover { background: var(--accent); color: #fff; }
     .ly-apply-bar { padding: 12px 16px; border-top: 1px solid var(--border); flex-shrink: 0; display: flex; align-items: center; gap: 10px; background: var(--surface); }
-    .ly-log-bar { flex-shrink: 0; border-top: 1px solid var(--border); background: var(--bg); max-height: 100px; display: flex; flex-direction: column; }
-    .ly-log-head { padding: 4px 12px; border-bottom: 1px solid var(--border); font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.7px; color: var(--muted); display: flex; justify-content: space-between; align-items: center; flex-shrink: 0; }
-    .ly-log-body { flex: 1; overflow-y: auto; padding: 5px 12px; font-family: 'Consolas', monospace; font-size: 11px; }
     /* ── Media picker modal ── */
     .ly-picker-modal { position: fixed; inset: 0; z-index: 500; display: none; align-items: center; justify-content: center; }
     .ly-picker-modal.open { display: flex; }
@@ -267,7 +319,6 @@
       .ly-layer-change-btn { padding: 8px 14px; font-size: 13px; }
       .ly-apply-bar { padding: 12px; }
       .ly-apply-bar .btn { flex: 1; justify-content: center; padding: 12px; font-size: 14px; }
-      .ly-log-bar { max-height: 80px; }
       .ly-picker-modal { align-items: flex-end; }
       .ly-picker-sheet { width: 100%; border-radius: 18px 18px 0 0; max-height: 88vh; }
       .ly-picker-grid { grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 6px; padding: 10px; }
@@ -337,7 +388,7 @@
   <div class="header-sep"></div>
   <div id="director-badge" class="badge badge-disconnected">Director offline</div>
   <div id="ws-badge" class="badge badge-disconnected" style="margin-left:6px">Offline</div>
-  <div style="margin-left:auto"><a href="/admin.html" class="btn btn-ghost btn-sm" style="text-decoration:none">⚙ Admin</a></div>
+  <div style="margin-left:auto"><a href="/admin.html" class="btn btn-ghost btn-sm" style="text-decoration:none">⚙ Admin</a><button class="btn btn-ghost btn-sm btn-icon" onclick="toggleThemePicker()" title="Theme" style="margin-left:4px">🎨</button></div>
 </header>
 
 <div class="shell">
@@ -367,6 +418,9 @@
 
 <!-- ═══ Home tab ═══ -->
 <div id="tab-home" class="tab-panel active">
+  <div id="hm-bg-layer" style="display:none;position:absolute;inset:0;z-index:0;overflow:hidden;pointer-events:none">
+    <img id="hm-bg-img" alt="" style="width:100%;height:100%;object-fit:cover;display:block">
+  </div>
   <div class="hm-wrap">
 
     <!-- Hero / welcome -->
@@ -438,9 +492,8 @@
 
 <!-- ═══ Content Management tab ═══ -->
 <div id="tab-cms" class="tab-panel">
-<div class="app">
 
-  <!-- ── NAS Panel ── -->
+  <!-- NAS panel — full width -->
   <aside class="nas-panel">
     <div class="nas-head">
       <span class="nas-title">NAS</span>
@@ -451,115 +504,134 @@
       <button class="btn btn-ghost btn-sm btn-icon" title="New folder" onclick="toggleNewFolder()">📁+</button>
       <button class="btn btn-danger btn-sm" id="del-selected-btn" style="display:none" title="Delete selected">✕</button>
     </div>
-
-    <div class="breadcrumb" id="breadcrumb">
-      <span class="crumb" data-path="">⌂ root</span>
-    </div>
-
+    <div class="breadcrumb" id="breadcrumb"><span class="crumb" data-path="">⌂ root</span></div>
     <div class="new-folder-bar" id="new-folder-bar">
       <input id="new-folder-name" class="input" placeholder="folder name">
       <button class="btn btn-success btn-sm" onclick="createFolder()">✓</button>
       <button class="btn btn-ghost btn-sm" onclick="toggleNewFolder()">✕</button>
     </div>
-
     <div class="file-grid" id="lib-grid">
-      <div class="empty-state" style="grid-column:1/-1">
+      <div class="empty-state" style="width:100%">
         <div class="empty-state-icon">📂</div>
         <div class="empty-state-text">Configure NAS in Admin</div>
       </div>
     </div>
-
-    <div class="upload-wrap">
-      <div class="drop-zone" id="drop-zone">
-        <input type="file" id="file-input" multiple>
-        ↑ Drop files · uploading to <span id="drop-subfolder" style="color:var(--accent)">root</span>
-      </div>
-      <div class="upload-queue" id="upload-queue"></div>
-    </div>
-
     <div class="nas-foot" id="nas-path-label">—</div>
   </aside>
 
-  <!-- ── Main area ── -->
-  <main class="main-area">
+  <!-- Cog drawer (slides in above strip) -->
+  <div class="cms-cog-drawer" id="cms-cog-drawer">
 
-    <!-- Action bar -->
-    <div class="action-bar">
-      <div class="action-row action-row-desktop">
-        <span class="action-label">Target</span>
-        <input id="target-path" class="input target-input" placeholder="\\MACHINE\d3 Projects\project\objects\VideoFile">
-        <button id="autodetect-target-btn" class="btn btn-secondary btn-sm">Auto-detect</button>
-        <div class="action-sep"></div>
-        <button id="push-selected-btn" class="btn btn-primary btn-sm" disabled onclick="startTransfer(false)">⇄ Push Selected</button>
-        <button id="push-all-btn" class="btn btn-secondary btn-sm" onclick="startTransfer(true)">⇄ Push All</button>
-        <button id="stop-btn" class="btn btn-danger btn-sm" style="display:none" onclick="stopTransfer()">✕ Stop</button>
-        <span id="transfer-sel" class="text-xs text-muted"></span>
-        <div style="flex:1"></div>
-        <label style="display:flex;align-items:center;gap:4px;font-size:11px;cursor:pointer;color:var(--muted)">
-          <input type="checkbox" id="show-log-cb" style="margin:0"> Log
-        </label>
-      </div>
-      <!-- Mobile quick-action row -->
-      <div class="action-row action-row-mobile" style="gap:8px">
-        <button class="btn btn-secondary" style="flex:1;justify-content:center" onclick="runAutoDetect()">🔍 Detect Path</button>
-        <button class="btn btn-primary" style="flex:1;justify-content:center" onclick="startTransfer(true)">⇄ Push All</button>
-        <button id="stop-btn-mobile" class="btn btn-danger" style="display:none" onclick="stopTransfer()">✕</button>
-        <label class="btn btn-secondary" for="file-input" style="cursor:pointer;margin:0;flex-shrink:0">📤</label>
-      </div>
+    <div class="cog-row">
+      <span class="cog-section-lbl">Target Override</span>
+      <input id="target-path" class="input" placeholder="\\MACHINE\d3 Projects\…" style="flex:1;font-size:11px;font-family:monospace">
+      <button id="autodetect-target-btn" class="btn btn-secondary btn-sm">🔍 Detect</button>
+      <button id="refresh-target-btn" class="btn btn-ghost btn-sm btn-icon" title="Refresh files">↻</button>
+    </div>
 
-      <div id="conv-progress-wrap" style="display:none">
-        <div class="tx-header">
-          <span id="conv-file" class="tx-file" style="color:var(--warning)"></span>
-          <span id="conv-count" style="color:var(--warning)"></span>
-        </div>
-        <div class="tx-bar-wrap"><div class="tx-bar" id="conv-bar" style="width:0%;background:var(--warning)"></div></div>
-      </div>
+    <div class="cog-row">
+      <span class="cog-section-lbl">Push</span>
+      <button id="push-selected-btn" class="btn btn-primary btn-sm" disabled onclick="startTransfer(false)">⇄ Push Selected</button>
+      <button id="push-all-btn" class="btn btn-secondary btn-sm" onclick="startTransfer(true)">⇄ Push All</button>
+      <button id="stop-btn-mobile" class="btn btn-danger btn-sm" style="display:none" onclick="stopTransfer()">✕ Stop</button>
+      <label style="display:flex;align-items:center;gap:4px;font-size:11px;cursor:pointer;color:var(--muted);margin-left:auto">
+        <input type="checkbox" id="show-log-cb" style="margin:0"> Log
+      </label>
+    </div>
 
-      <div id="tx-progress-wrap" style="display:none">
-        <div class="tx-header">
-          <span id="tx-file" class="tx-file"></span>
-          <span id="tx-count"></span>
-        </div>
-        <div class="tx-bar-wrap"><div class="tx-bar" id="tx-bar" style="width:0%"></div></div>
+    <div id="conv-progress-wrap" style="display:none" class="cog-row">
+      <div style="display:flex;gap:8px;width:100%">
+        <span id="conv-file" class="tx-file" style="color:var(--warning);flex:1"></span>
+        <span id="conv-count" style="color:var(--warning)"></span>
       </div>
+      <div class="tx-bar-wrap" style="width:100%"><div class="tx-bar" id="conv-bar" style="width:0%;background:var(--warning)"></div></div>
+    </div>
 
-      <div id="log-wrap" class="log-wrap" style="display:none">
-        <div class="log-head">Transfer Log <button class="btn btn-ghost btn-sm" onclick="clearLog()">Clear</button></div>
-        <div class="log-body" id="log-body">
-          <div class="log-line log-muted" style="font-style:italic">Waiting for transfer…</div>
+    <div id="tx-progress-wrap" style="display:none" class="cog-row">
+      <div style="display:flex;gap:8px;width:100%">
+        <span id="tx-file" class="tx-file" style="flex:1"></span>
+        <span id="tx-count"></span>
+      </div>
+      <div class="tx-bar-wrap" style="width:100%"><div class="tx-bar" id="tx-bar" style="width:0%"></div></div>
+    </div>
+
+    <div id="log-wrap" class="log-wrap" style="display:none">
+      <div class="log-head">Transfer Log <button class="btn btn-ghost btn-sm" onclick="clearLog()">Clear</button></div>
+      <div class="log-body" id="log-body">
+        <div class="log-line log-muted" style="font-style:italic">Waiting for transfer…</div>
+      </div>
+    </div>
+
+    <div class="cog-row" style="flex-direction:column;gap:6px;align-items:stretch">
+      <div style="display:flex;align-items:center;gap:8px">
+        <span class="cog-section-lbl" style="margin-bottom:0">Disguise Machine</span>
+        <span id="dg-count" class="count-pill" style="display:none"></span>
+        <span id="foot-access" class="text-xs" style="color:var(--muted);margin-left:auto;font-size:10px"></span>
+      </div>
+      <div class="file-grid dg-grid" id="target-list" style="max-height:220px;overflow-y:auto">
+        <div class="empty-state" style="grid-column:1/-1">
+          <div class="empty-state-icon">📡</div>
+          <div class="empty-state-text">Set target path and click ↻</div>
         </div>
       </div>
     </div>
 
-    <!-- Disguise machine header -->
-    <div class="dg-head">
-      <span class="dg-title">Disguise Machine</span>
-      <span id="dg-count" class="count-pill" style="display:none"></span>
-      <div style="flex:1"></div>
-      <button class="btn btn-ghost btn-sm btn-icon" id="refresh-target-btn" title="Refresh">↻</button>
-    </div>
-
-    <!-- Disguise file grid -->
-    <div class="file-grid dg-grid" id="target-list">
-      <div class="empty-state" style="grid-column:1/-1">
-        <div class="empty-state-icon">📡</div>
-        <div class="empty-state-text">Set a target path above and click ↻</div>
-      </div>
-    </div>
-
-    <!-- Status bar -->
-    <div class="status-bar">
+    <div class="cog-row" style="font-size:11px;color:var(--muted);gap:12px">
       <span id="foot-director">Director: —</span>
-      <div class="s-sep"></div>
       <span id="foot-files">Files: —</span>
-      <div class="s-sep"></div>
       <span id="foot-path">Path: /</span>
-      <div style="flex:1"></div>
-      <span id="foot-access" class="text-xs"></span>
     </div>
 
-  </main>
-</div><!-- /.app -->
+  </div><!-- /.cms-cog-drawer -->
+
+  <!-- Bottom action strip -->
+  <div class="cms-strip">
+    <div class="cms-strip-inner">
+      <div class="cms-status-area">
+        <div class="cms-status-dot" id="cms-status-dot"></div>
+        <span class="cms-status-text" id="cms-status-text">No path detected — tap button to auto-detect</span>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px;flex-shrink:0">
+        <span id="cms-sel-badge" class="cms-sel-badge" style="display:none">0 selected</span>
+        <button id="stop-btn" class="btn btn-danger btn-sm" style="display:none" onclick="stopTransfer()">✕ Stop</button>
+        <button id="push-main-btn" class="btn btn-primary" onclick="detectAndPush()">⇄ Detect &amp; Push</button>
+        <button class="btn btn-ghost btn-sm btn-icon" id="cog-btn" onclick="toggleCogDrawer()" title="Advanced">⚙</button>
+      </div>
+    </div>
+    <div id="cms-mini-prog" style="display:none;margin-top:6px">
+      <div class="cms-mini-prog-track"><div class="cms-mini-prog-fill" id="cms-mini-prog-fill"></div></div>
+      <span class="cms-mini-prog-text" id="cms-mini-prog-text">Transferring…</span>
+    </div>
+  </div>
+
+  <!-- Floating upload FAB -->
+  <div class="upload-fab" id="upload-fab">
+    <button class="fab-btn" id="fab-btn" title="Upload files">📤</button>
+    <div class="fab-panel" id="fab-panel" style="display:none">
+      <div class="fab-panel-head">
+        <span>Upload to <span id="drop-subfolder" style="color:var(--accent)">root</span></span>
+        <button class="btn btn-ghost btn-sm" id="fab-close-btn">✕</button>
+      </div>
+      <div class="drop-zone" id="drop-zone">
+        Drop files or folders here
+        <div class="dz-btns">
+          <label class="btn btn-ghost btn-sm dz-btn">
+            📄 Files
+            <input type="file" id="file-input" multiple>
+          </label>
+          <label class="btn btn-ghost btn-sm dz-btn">
+            📁 Folder
+            <input type="file" id="folder-input" webkitdirectory>
+          </label>
+        </div>
+      </div>
+      <div class="upload-queue" id="upload-queue"></div>
+    </div>
+  </div>
+
+  <!-- hidden compat shims -->
+  <span id="transfer-sel" style="display:none"></span>
+
 </div><!-- /#tab-cms -->
 
 <!-- ═══ Layers tab ═══ -->
@@ -623,15 +695,7 @@
 
   </div>
 
-  <!-- Bottom log -->
-  <div class="ly-log-bar">
-    <div class="ly-log-head">
-      Log
-      <button class="btn btn-ghost btn-sm" onclick="clearLyLog()">Clear</button>
-    </div>
-    <div id="ly-log" class="ly-log-body">
-      <span style="color:var(--muted);font-style:italic">Ready — click ↻ to load tracks from Director</span>
-    </div>
+  <div id="ly-log" style="display:none">
   </div>
 
   <!-- Media picker modal -->
@@ -717,6 +781,11 @@
   <div class="sc-modal-box">
     <div class="sc-modal-track" id="sc-modal-track"></div>
     <div class="sc-modal-time"  id="sc-modal-time"></div>
+    <div class="sc-modal-lbl">Trigger Time</div>
+    <div style="display:flex;align-items:center;gap:8px;margin-bottom:16px">
+      <input type="time" id="sc-modal-timeinput" class="input" step="60" style="width:130px;font-size:15px;font-family:monospace;text-align:center">
+      <span style="font-size:11px;color:var(--muted)">HH:MM</span>
+    </div>
     <div class="sc-modal-lbl">Repeat</div>
     <div class="sc-modal-repeat">
       <label><input type="radio" name="sc-rep" value="none"> Once</label>
@@ -732,6 +801,29 @@
   </div>
 </div>
 
+<div id="theme-picker" class="theme-picker">
+  <div class="theme-picker-head">Theme</div>
+  <div class="theme-swatch active" data-theme="" onclick="applyTheme('')">
+    <div class="theme-dot" style="background:#0e0f11;border:2px solid #4f8ef7"></div> Dark (default)
+  </div>
+  <div class="theme-swatch" data-theme="light" onclick="applyTheme('light')">
+    <div class="theme-dot" style="background:#f0f2f5;border:2px solid #1d6adb"></div> Light
+  </div>
+  <div class="theme-swatch" data-theme="blue" onclick="applyTheme('blue')">
+    <div class="theme-dot" style="background:#0e0f11;border:2px solid #1d6adb"></div> Deep Blue
+  </div>
+  <div class="theme-swatch" data-theme="warm" onclick="applyTheme('warm')">
+    <div class="theme-dot" style="background:#0e0f11;border:2px solid #e05c2a"></div> Warm
+  </div>
+  <div class="theme-swatch" data-theme="green" onclick="applyTheme('green')">
+    <div class="theme-dot" style="background:#0e0f11;border:2px solid #1fa96a"></div> Green
+  </div>
+  <div class="theme-custom-row">
+    <span style="font-size:12px;flex:1;color:var(--muted)">Custom accent</span>
+    <input type="color" class="theme-accent-picker" id="theme-accent-input" value="#4f8ef7" oninput="applyCustomAccent(this.value)">
+  </div>
+</div>
+
 <div id="toast-container"></div>
 
 <script>
@@ -741,6 +833,8 @@ let selected = new Set(), ws = null, activeTransfer = null;
 let targetFileSet = new Set(), targetPathLoaded = false;
 let codecStatus = {};   // filename → {codec, needsConversion}
 let convModalFile = null;
+let writingFiles = new Set();   // filenames currently being written to (size changing)
+let _writingRecheckTimer = null;
 
 const VIDEO_EXTS = new Set(['mp4','mov','avi','mkv','wmv','webm','mxf','r3d','m2ts','ts','mts']);
 const IMAGE_EXTS = new Set(['png','jpg','jpeg','gif','bmp','webp','tif','tiff','exr']);
@@ -755,7 +849,7 @@ function connectWS() {
 }
 
 function handleWS(msg) {
-  if (msg.type === 'connected' || msg.type === 'config_updated') { config = msg.config; applyConfig(); hmPoll(); }
+  if (msg.type === 'connected' || msg.type === 'config_updated') { config = msg.config; applyConfig(); hmPoll(); loadBackgroundImage(); }
   if (msg.type === 'upload_complete')  { toast(`Uploaded ${msg.files.length} file(s)`, 'success'); loadFiles(); }
   if (msg.type === 'folder_created')   { loadFiles(); }
   if (msg.type === 'file_deleted')     { loadFiles(); }
@@ -801,6 +895,7 @@ function applyConfig() {
   const saved = localStorage.getItem('cms_target_path');
   if (saved && !document.getElementById('target-path').value) {
     document.getElementById('target-path').value = saved;
+    updateCmsStatus(saved, 'ok');
     loadTargetFiles();
   }
 }
@@ -848,7 +943,7 @@ function renderLib(filter = '') {
   const files   = allFiles.filter(f => !term || f.name.toLowerCase().includes(term));
 
   if (!folders.length && !files.length) {
-    grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1">
+    grid.innerHTML = `<div class="empty-state" style="width:100%">
       <div class="empty-state-icon">${!config.nasPath ? '📂' : (term ? '🔍' : '📭')}</div>
       <div class="empty-state-text">${!config.nasPath ? 'NAS not configured — go to Admin' : (term ? 'No matches' : 'Empty folder')}</div>
     </div>`;
@@ -906,12 +1001,14 @@ function fileCard(file, dir, isSelected) {
     thumb = `<div class="card-thumb"><span class="card-thumb-icon">${fileIconEmoji(file.name)}</span><span class="card-ext">${ext}</span></div>`;
   }
   const statusCls = targetPathLoaded ? (targetFileSet.has(file.name) ? ' on-server' : ' not-on-server') : '';
-  return `<div class="file-card${isSelected ? ' selected' : ''}${statusCls}" data-name="${esc(file.name)}">
+  const isWriting = writingFiles.has(file.name);
+  return `<div class="file-card${isSelected ? ' selected' : ''}${statusCls}${isWriting ? ' writing' : ''}" data-name="${esc(file.name)}">
     <div class="card-check">✓</div>
+    ${isWriting ? '<div class="card-writing-badge" title="File is still being written — excluded from transfer">!</div>' : ''}
     ${thumb}
     <div class="card-info">
       <div class="card-name" title="${esc(file.name)}">${esc(file.name)}</div>
-      <div class="card-meta">${formatSize(file.size)}
+      <div class="card-meta">${formatSize(file.size)}${isWriting ? ' <span style="color:var(--warning);font-weight:700">writing…</span>' : ''}
         <span class="card-del" data-del="${esc(file.name)}" style="float:right;opacity:0;cursor:pointer;color:var(--danger)"
           onmouseenter="this.style.opacity=1" onmouseleave="this.style.opacity=0">✕</span>
       </div>
@@ -941,6 +1038,8 @@ function updateSelection() {
     pill.style.display = 'none'; delBtn.style.display = 'none';
     pushBtn.disabled = true; sel.textContent = '';
   }
+  const badge = document.getElementById('cms-sel-badge');
+  if (badge) { badge.textContent = `${selected.size} selected`; badge.style.display = selected.size ? '' : 'none'; }
   renderLib(document.getElementById('lib-search').value);
 }
 
@@ -1014,24 +1113,60 @@ const fileInput = document.getElementById('file-input');
 
 dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('drag-over'); });
 dropZone.addEventListener('dragleave', () => dropZone.classList.remove('drag-over'));
-dropZone.addEventListener('drop', e => { e.preventDefault(); dropZone.classList.remove('drag-over'); [...e.dataTransfer.files].forEach(uploadFile); });
-fileInput.addEventListener('change', () => { [...fileInput.files].forEach(uploadFile); fileInput.value = ''; });
+dropZone.addEventListener('drop', e => {
+  e.preventDefault(); dropZone.classList.remove('drag-over');
+  const items = [...(e.dataTransfer.items || [])];
+  if (items.length && items[0].webkitGetAsEntry) {
+    items.forEach(item => { const entry = item.webkitGetAsEntry(); if (entry) processEntry(entry, ''); });
+  } else {
+    [...e.dataTransfer.files].forEach(f => uploadFile(f, ''));
+  }
+});
+fileInput.addEventListener('change', () => { [...fileInput.files].forEach(f => uploadFile(f, '')); fileInput.value = ''; });
 
-function uploadFile(file) {
+const folderInput = document.getElementById('folder-input');
+folderInput.addEventListener('change', () => {
+  [...folderInput.files].forEach(f => {
+    const rel = f.webkitRelativePath || '';
+    const parts = rel ? rel.split('/') : [];
+    const relDir = parts.length > 1 ? parts.slice(0, -1).join('/') : '';
+    uploadFile(f, relDir);
+  });
+  folderInput.value = '';
+});
+
+function processEntry(entry, relDir) {
+  if (entry.isFile) {
+    entry.getFile(file => uploadFile(file, relDir));
+  } else if (entry.isDirectory) {
+    const subDir = relDir ? `${relDir}/${entry.name}` : entry.name;
+    const reader = entry.createReader();
+    const readBatch = () => reader.readEntries(entries => {
+      if (!entries.length) return;
+      entries.forEach(e => processEntry(e, subDir));
+      readBatch();
+    });
+    readBatch();
+  }
+}
+
+function uploadFile(file, relDir) {
   const id = `up-${Date.now()}-${Math.random().toString(36).slice(2)}`;
   const el = document.createElement('div');
   el.id = id; el.className = 'upload-item';
+  const displayName = relDir ? `${relDir}/${file.name}` : file.name;
   el.innerHTML = `<span>${fileIconEmoji(file.name)}</span>
     <div style="flex:1;overflow:hidden">
-      <div class="upload-item-name">${esc(file.name)}</div>
+      <div class="upload-item-name" title="${esc(displayName)}">${esc(displayName)}</div>
       <div class="progress-bar"><div class="progress-fill" id="${id}-bar" style="width:0%"></div></div>
     </div>
     <div class="upload-size">${formatSize(file.size)}</div>`;
   document.getElementById('upload-queue').prepend(el);
 
   const fd = new FormData();
-  fd.append('files', file);
   if (currentSubfolder) fd.append('subfolder', currentSubfolder);
+  if (relDir) fd.append('relDir', relDir);
+  fd.append('files', file);
 
   const xhr = new XMLHttpRequest();
   xhr.open('POST', '/api/upload');
@@ -1055,14 +1190,68 @@ function uploadFile(file) {
 async function startTransfer(all) {
   const targetPath = document.getElementById('target-path').value.trim();
   if (!targetPath) { toast('Enter a target path', 'warn'); return; }
-  const body = { targetPath };
-  if (!all) body.files = [...selected];
+
+  const candidates = all ? allFiles.map(f => f.name) : [...selected];
+  toast('Checking files for active writes…', 'info');
+  const changing = await detectWritingFiles(candidates);
+  if (changing.length) {
+    changing.forEach(f => writingFiles.add(f));
+    renderLib();
+    startWritingRecheck();
+    toast(`${changing.length} file(s) still being written — excluded from transfer`, 'warn');
+  }
+
+  const safeFiles = candidates.filter(f => !writingFiles.has(f));
+  if (!safeFiles.length) {
+    toast('All selected files are still being written — transfer cancelled', 'warn');
+    return;
+  }
+
+  const body = { targetPath, files: safeFiles };
   if (currentSubfolder) body.subfolder = currentSubfolder;
   const r = await fetch('/api/transfer', {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body)
   }).then(r => r.json());
   if (!r.success) toast(r.error, 'error');
+}
+
+async function fetchFileSizes() {
+  const qs = currentSubfolder ? `?subfolder=${encodeURIComponent(currentSubfolder)}` : '';
+  try { return await fetch(`/api/file-sizes${qs}`).then(r => r.json()); }
+  catch { return {}; }
+}
+
+async function detectWritingFiles(filenames) {
+  const snap1 = await fetchFileSizes();
+  await new Promise(r => setTimeout(r, 1500));
+  const snap2 = await fetchFileSizes();
+  return filenames.filter(f => snap1[f] !== snap2[f]);
+}
+
+function startWritingRecheck() {
+  if (_writingRecheckTimer) return;
+  _writingRecheckTimer = setInterval(async () => {
+    if (!writingFiles.size) { clearInterval(_writingRecheckTimer); _writingRecheckTimer = null; return; }
+    const snap1 = await fetchFileSizes();
+    await new Promise(r => setTimeout(r, 1500));
+    const snap2 = await fetchFileSizes();
+    let anyCleared = false;
+    for (const f of [...writingFiles]) {
+      if (snap1[f] !== undefined && snap1[f] === snap2[f]) {
+        writingFiles.delete(f);
+        anyCleared = true;
+      }
+    }
+    if (anyCleared) {
+      renderLib();
+      if (!writingFiles.size) {
+        toast('All flagged files are now stable — ready to transfer', 'success');
+        clearInterval(_writingRecheckTimer);
+        _writingRecheckTimer = null;
+      }
+    }
+  }, 60000);
 }
 
 async function stopTransfer() {
@@ -1073,19 +1262,37 @@ async function stopTransfer() {
 function onTransferStart(msg) {
   document.getElementById('stop-btn').style.display = '';
   document.getElementById('stop-btn-mobile').style.display = '';
+  // mini progress
+  const mini = document.getElementById('cms-mini-prog');
+  if (mini) {
+    mini.style.display = '';
+    document.getElementById('cms-mini-prog-fill').className = 'cms-mini-prog-fill';
+    document.getElementById('cms-mini-prog-fill').style.width = msg.total ? '0%' : '40%';
+    document.getElementById('cms-mini-prog-text').textContent = 'Starting transfer…';
+  }
+  // detailed in cog drawer
   document.getElementById('tx-progress-wrap').style.display = '';
   document.getElementById('tx-bar').className = 'tx-bar';
   document.getElementById('tx-bar').style.width = msg.total ? '0%' : '50%';
   document.getElementById('tx-count').textContent = msg.total ? `0 / ${msg.total}` : '';
   document.getElementById('tx-file').textContent = 'Starting…';
+  if (document.getElementById('show-log-cb').checked) document.getElementById('log-wrap').style.display = '';
   appendLog(`▶ Transfer → ${msg.target}`, 'info');
+  // auto-open cog drawer
+  const d = document.getElementById('cms-cog-drawer');
+  if (d && !d.classList.contains('open')) { d.classList.add('open'); document.getElementById('cog-btn').style.color = 'var(--accent)'; }
 }
 
 function onTransferProgress(msg) {
   document.getElementById('tx-file').textContent = msg.filename || '';
   if (msg.total) {
-    document.getElementById('tx-bar').style.width = `${Math.round(msg.done / msg.total * 100)}%`;
+    const pct = Math.round(msg.done / msg.total * 100);
+    document.getElementById('tx-bar').style.width = `${pct}%`;
     document.getElementById('tx-count').textContent = `${msg.done} / ${msg.total}`;
+    const fill = document.getElementById('cms-mini-prog-fill');
+    if (fill) fill.style.width = `${pct}%`;
+    const txt = document.getElementById('cms-mini-prog-text');
+    if (txt) txt.textContent = `${msg.filename || ''} (${msg.done}/${msg.total})`;
   }
 }
 
@@ -1095,7 +1302,15 @@ function onTransferDone(msg) {
   const bar = document.getElementById('tx-bar');
   bar.style.width = '100%'; bar.classList.add('done');
   document.getElementById('tx-file').textContent = msg.success ? '✓ Complete' : '✕ Failed';
-  setTimeout(() => { document.getElementById('tx-progress-wrap').style.display = 'none'; }, 3000);
+  const fill = document.getElementById('cms-mini-prog-fill');
+  if (fill) { fill.style.width = '100%'; fill.classList.add(msg.success ? 'done' : ''); }
+  const txt = document.getElementById('cms-mini-prog-text');
+  if (txt) txt.textContent = msg.success ? '✓ Transfer complete' : '✕ Transfer failed';
+  setTimeout(() => {
+    document.getElementById('tx-progress-wrap').style.display = 'none';
+    const m = document.getElementById('cms-mini-prog'); if (m) m.style.display = 'none';
+  }, 3000);
+  updateCmsStatus(msg.success ? 'Transfer complete' : 'Transfer failed', msg.success ? 'ok' : 'err');
   if (msg.success) { appendLog(`✓ Complete (exit ${msg.exitCode})`, 'success'); toast('Transfer complete', 'success'); loadTargetFiles(); }
   else             { appendLog(`✕ Failed (exit ${msg.exitCode})`, 'error');   toast('Transfer failed', 'error'); }
 }
@@ -1129,6 +1344,16 @@ async function proceedConvModal() {
   const filename = convModalFile;
   if (!filename) return;
   closeConvModal();
+
+  toast('Checking file for active writes…', 'info');
+  const changing = await detectWritingFiles([filename]);
+  if (changing.length) {
+    writingFiles.add(filename);
+    renderLib();
+    startWritingRecheck();
+    toast(`"${filename}" is still being written — conversion cancelled`, 'warn');
+    return;
+  }
 
   const convWrap = document.getElementById('conv-progress-wrap');
   convWrap.style.display = '';
@@ -1221,11 +1446,13 @@ async function runAutoDetect() {
     const r = await fetch('/api/director/detect-nas').then(r => r.json());
     if (r.suggestedPath) {
       document.getElementById('target-path').value = r.suggestedPath;
+      localStorage.setItem('cms_target_path', r.suggestedPath);
+      updateCmsStatus(r.suggestedPath, 'ok');
       toast(`Path set from ${r.hostname}`, 'success');
       loadTargetFiles();
     } else toast(r.error || 'Could not detect path', 'error');
   } catch { toast('Auto-detect failed', 'error'); }
-  if (btn) { btn.disabled = false; btn.textContent = 'Auto-detect'; }
+  if (btn) { btn.disabled = false; btn.textContent = '🔍 Detect'; }
 }
 
 document.getElementById('autodetect-target-btn').addEventListener('click', runAutoDetect);
@@ -1300,6 +1527,123 @@ document.querySelectorAll('.tab-btn').forEach(btn => {
     if (btn.dataset.tab === 'scheduler') { schedInit(); }
   });
 });
+
+// ── CMS v2 ───────────────────────────────────────────────────────────────────
+
+function toggleCogDrawer() {
+  const d = document.getElementById('cms-cog-drawer');
+  const b = document.getElementById('cog-btn');
+  d.classList.toggle('open');
+  b.style.color = d.classList.contains('open') ? 'var(--accent)' : '';
+}
+
+function updateCmsStatus(text, state) {
+  const dot = document.getElementById('cms-status-dot');
+  const lbl = document.getElementById('cms-status-text');
+  if (lbl) lbl.textContent = text;
+  if (dot) dot.className = 'cms-status-dot' + (state ? ' ' + state : '');
+}
+
+async function detectAndPush() {
+  const btn = document.getElementById('push-main-btn');
+  btn.disabled = true;
+  const origText = btn.textContent;
+
+  let targetPath = document.getElementById('target-path').value.trim();
+  if (!targetPath) {
+    btn.textContent = '🔍 Detecting…';
+    updateCmsStatus('Detecting disguise machine…', '');
+    try {
+      const r = await fetch('/api/director/detect-nas').then(r => r.json());
+      if (!r.suggestedPath) {
+        toast(r.error || 'Could not detect path', 'error');
+        updateCmsStatus('Detection failed — check Admin', 'err');
+        btn.disabled = false; btn.textContent = origText; return;
+      }
+      targetPath = r.suggestedPath;
+      document.getElementById('target-path').value = targetPath;
+      localStorage.setItem('cms_target_path', targetPath);
+      loadTargetFiles();
+      toast(`Path: ${r.hostname || targetPath}`, 'success');
+    } catch {
+      toast('Auto-detect failed', 'error');
+      btn.disabled = false; btn.textContent = origText; return;
+    }
+  }
+  updateCmsStatus(targetPath, 'ok');
+  btn.textContent = '⇄ Pushing…';
+  await startTransfer(selected.size === 0);
+  btn.disabled = false; btn.textContent = origText;
+}
+
+// FAB drag + toggle
+(function() {
+  const fab      = document.getElementById('upload-fab');
+  const fabBtn   = document.getElementById('fab-btn');
+  const fabPanel = document.getElementById('fab-panel');
+  const fabClose = document.getElementById('fab-close-btn');
+  let fabOpen = false;
+
+  fabClose.addEventListener('click', () => { fabOpen = false; fabPanel.style.display = 'none'; });
+
+  fabBtn.addEventListener('pointerdown', e => {
+    e.preventDefault();
+    const rect = fab.getBoundingClientRect();
+    const state = {
+      sx: e.clientX, sy: e.clientY,
+      or: window.innerWidth  - rect.right,
+      ob: window.innerHeight - rect.bottom,
+      moved: false
+    };
+    fab.style.right  = state.or + 'px';
+    fab.style.bottom = state.ob + 'px';
+    fabBtn.setPointerCapture(e.pointerId);
+
+    function onMove(e) {
+      const dx = state.sx - e.clientX, dy = state.sy - e.clientY;
+      if (Math.abs(dx) > 5 || Math.abs(dy) > 5) state.moved = true;
+      if (!state.moved) return;
+      fab.style.right  = Math.max(8, state.or + dx) + 'px';
+      fab.style.bottom = Math.max(8, state.ob + dy) + 'px';
+    }
+    function onUp() {
+      fabBtn.removeEventListener('pointermove', onMove);
+      fabBtn.removeEventListener('pointerup',   onUp);
+      if (!state.moved) { fabOpen = !fabOpen; fabPanel.style.display = fabOpen ? '' : 'none'; }
+    }
+    fabBtn.addEventListener('pointermove', onMove);
+    fabBtn.addEventListener('pointerup',   onUp);
+  });
+})();
+
+// ─── Theme ────────────────────────────────────────────────────────────────────
+function toggleThemePicker() {
+  document.getElementById('theme-picker').classList.toggle('open');
+}
+document.addEventListener('click', e => {
+  if (!e.target.closest('#theme-picker') && !e.target.closest('[onclick="toggleThemePicker()"]')) {
+    document.getElementById('theme-picker')?.classList.remove('open');
+  }
+});
+function applyTheme(name) {
+  document.documentElement.setAttribute('data-theme', name);
+  localStorage.setItem('cms_theme', name);
+  document.querySelectorAll('.theme-swatch').forEach(s => s.classList.toggle('active', s.dataset.theme === name));
+  // restore custom accent if switching away from custom
+  document.documentElement.style.removeProperty('--accent');
+}
+function applyCustomAccent(color) {
+  document.documentElement.style.setProperty('--accent', color);
+  localStorage.setItem('cms_accent', color);
+  document.querySelectorAll('.theme-swatch').forEach(s => s.classList.remove('active'));
+}
+// restore on load
+(function() {
+  const t = localStorage.getItem('cms_theme');
+  const a = localStorage.getItem('cms_accent');
+  if (t) { document.documentElement.setAttribute('data-theme', t); document.querySelectorAll('.theme-swatch').forEach(s => s.classList.toggle('active', s.dataset.theme === t)); }
+  if (a) { document.documentElement.style.setProperty('--accent', a); document.getElementById('theme-accent-input').value = a; }
+})();
 
 // ── Layers tab ────────────────────────────────────────────────────────────────
 let lyTracks = [];
@@ -1866,7 +2210,7 @@ async function runLyPython(script) {
 // ─── Scheduler ───────────────────────────────────────────────────────────────
 
 const SC_SLOT_H   = 40;   // px per 30 min  →  80 px/hr, 1920 px/day
-const SC_SNAP     = 15;   // snap to 15 min
+const SC_SNAP     = 1;    // snap to 1 min
 const SC_MIN_DUR  = 30;   // minimum event duration in minutes
 const SC_COLORS   = ['#4a9eff','#ff6b6b','#48bb78','#e6a817','#9b59b6','#e67e22','#1abc9c','#e91e63','#00bcd4','#ff9800'];
 
@@ -2230,6 +2574,9 @@ function scOpenModal(evt, startMin, endMin) {
   document.getElementById('sc-modal-track').textContent = evt.trackName;
   document.getElementById('sc-modal-time').textContent  = `${scFmtMin(startMin)} – ${scFmtMin(endMin % 1440)}`;
   document.querySelector(`input[name="sc-rep"][value="${evt.repeat || 'none'}"]`).checked = true;
+  const h = Math.floor(startMin / 60) % 24, m = startMin % 60;
+  document.getElementById('sc-modal-timeinput').value =
+    `${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}`;
   document.getElementById('sc-modal').classList.add('open');
 }
 
@@ -2241,7 +2588,20 @@ function scCloseModal() {
 async function scSaveFromModal() {
   if (!_scActiveEvt) return;
   const repeat = document.querySelector('input[name="sc-rep"]:checked')?.value || 'none';
-  await scSaveEvent({ ..._scActiveEvt, repeat });
+  const timeVal = document.getElementById('sc-modal-timeinput').value; // "HH:MM"
+  let evt = { ..._scActiveEvt, repeat };
+  if (timeVal) {
+    const [hh, mm] = timeVal.split(':').map(Number);
+    const orig = new Date(_scActiveEvt.startTime);
+    orig.setHours(hh, mm, 0, 0);
+    evt.startTime = orig.toISOString();
+    // update endTime to preserve duration
+    const origStart = new Date(_scActiveEvt.startTime);
+    const origEnd   = new Date(_scActiveEvt.endTime);
+    const dur = origEnd - origStart;
+    evt.endTime = new Date(orig.getTime() + dur).toISOString();
+  }
+  await scSaveEvent(evt);
   scCloseModal();
   scRenderEvents();
 }
@@ -2290,7 +2650,9 @@ function scUpdateNowLine() {
 // ─────────────────────────────────────────────────────────────────────────────
 
 function appendLyLog(line, cls = 'info') {
+  if (cls === 'error') toast(line, 'error');
   const body = document.getElementById('ly-log');
+  if (!body) return;
   body.querySelector('[style*="italic"]')?.remove();
   const el = document.createElement('div');
   el.className = `log-line log-${cls}`;
@@ -2308,6 +2670,21 @@ let _hmInited    = false;
 let _hmPollTimer = null;
 let _hmFpsWs     = null;
 let _hmClockTimer = null;
+let _bgObjectUrl = null;
+
+async function loadBackgroundImage() {
+  try {
+    const r = await fetch('/api/background-image');
+    if (!r.ok) return;
+    const blob = await r.blob();
+    if (_bgObjectUrl) URL.revokeObjectURL(_bgObjectUrl);
+    _bgObjectUrl = URL.createObjectURL(blob);
+    const img   = document.getElementById('hm-bg-img');
+    const layer = document.getElementById('hm-bg-layer');
+    img.onload = () => { layer.style.display = ''; };
+    img.src = _bgObjectUrl;
+  } catch {}
+}
 
 const SC_COLORS_HM = ['#4a9eff','#ff6b6b','#48bb78','#e6a817','#9b59b6','#e67e22','#1abc9c','#e91e63','#00bcd4','#ff9800'];
 const _hmColorMap = {};
@@ -2321,6 +2698,7 @@ function homeInit() {
     _hmInited = true;
     hmStartClock();
     hmPoll();
+    loadBackgroundImage();
     _hmPollTimer = setInterval(hmPoll, 15000);
   }
 }
@@ -2385,6 +2763,7 @@ async function hmPoll() {
 
   // Schedule list
   hmRenderSchedule(data.upcoming);
+
 }
 
 function hmRenderSchedule(events) {

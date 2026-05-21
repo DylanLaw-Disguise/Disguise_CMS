@@ -7,6 +7,8 @@ const serverEvents = new EventEmitter();
 module.exports = {
   events:     serverEvents,
   start:      startServer,
+  restart:    restartServer,
+  stop:       stopServer,
   getConfig:  () => config,
   saveConfig: saveConfig,
 };
@@ -109,15 +111,17 @@ const storage = multer.diskStorage({
     if (!nasRoot) return cb(new Error('NAS path not configured'));
 
     const sub    = req.body.subfolder || req.query.subfolder || '';
-    const dest   = path.normalize(path.join(nasRoot, sub));
+    const relDir = req.body.relDir || '';
+    const dest   = path.normalize(path.join(nasRoot, sub, relDir));
     if (!dest.startsWith(path.normalize(nasRoot))) return cb(new Error('Invalid path'));
-    if (!fs.existsSync(dest)) return cb(new Error(`Path not accessible: ${dest}`));
+    if (!fs.existsSync(dest)) fs.mkdirSync(dest, { recursive: true });
     cb(null, dest);
   },
   filename(req, file, cb) {
     const nasRoot = config.nasPath;
     const sub     = req.body.subfolder || req.query.subfolder || '';
-    const dest    = path.join(nasRoot, sub, file.originalname);
+    const relDir  = req.body.relDir || '';
+    const dest    = path.join(nasRoot, sub, relDir, file.originalname);
     if (fs.existsSync(dest)) {
       const ext  = path.extname(file.originalname);
       const base = path.basename(file.originalname, ext);
@@ -189,6 +193,25 @@ app.get('/api/files', (req, res) => {
   } catch (err) {
     res.json({ files: [], folders: [], error: err.message });
   }
+});
+
+// ─── File sizes (used by writing-detection) ──────────────────────────────────
+
+app.get('/api/file-sizes', (req, res) => {
+  const nasRoot = config.nasPath;
+  if (!nasRoot) return res.json({});
+  const sub    = req.query.subfolder || '';
+  const target = path.normalize(path.join(nasRoot, sub));
+  if (!target.startsWith(path.normalize(nasRoot))) return res.status(400).json({});
+  try {
+    const entries = fs.readdirSync(target, { withFileTypes: true });
+    const sizes = {};
+    for (const e of entries) {
+      if (!e.isFile()) continue;
+      try { sizes[e.name] = fs.statSync(path.join(target, e.name)).size; } catch {}
+    }
+    res.json(sizes);
+  } catch { res.json({}); }
 });
 
 // ─── Thumbnail endpoint (serves image files from NAS path) ───────────────────
@@ -1056,14 +1079,14 @@ setInterval(() => {
     const key   = schedEventKey(evt, now);
     let fire = false;
     if (evt.repeat === 'none') {
-      fire = nowMs >= start.getTime() && nowMs < start.getTime() + 5000;
+      fire = nowMs >= start.getTime() && nowMs < start.getTime() + 2000;
     } else if (evt.repeat === 'daily') {
       fire = now.getHours() === start.getHours() &&
-             now.getMinutes() === start.getMinutes() && now.getSeconds() < 5;
+             now.getMinutes() === start.getMinutes() && now.getSeconds() < 2;
     } else if (evt.repeat === 'weekly') {
       fire = now.getDay() === start.getDay() &&
              now.getHours() === start.getHours() &&
-             now.getMinutes() === start.getMinutes() && now.getSeconds() < 5;
+             now.getMinutes() === start.getMinutes() && now.getSeconds() < 2;
     }
     if (fire && !_schedTriggered.has(key)) {
       _schedTriggered.add(key);
@@ -1077,7 +1100,7 @@ setInterval(() => {
       ).catch(e => console.error('[scheduler]', e.message));
     }
   }
-}, 5000);
+}, 1000);
 
 // ─── Service status ───────────────────────────────────────────────────────────
 
@@ -1165,6 +1188,19 @@ app.get('/api/home', (req, res) => {
   });
 });
 
+// ─── Background image ─────────────────────────────────────────────────────────
+
+app.get('/api/background-image', (req, res) => {
+  const imgPath = config.backgroundImagePath;
+  if (!imgPath || !fs.existsSync(imgPath)) return res.status(404).send('Not found');
+  const ext = path.extname(imgPath).toLowerCase();
+  const mime = { '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png',
+                 '.webp': 'image/webp', '.gif': 'image/gif' }[ext] || 'image/jpeg';
+  res.setHeader('Content-Type', mime);
+  res.setHeader('Cache-Control', 'no-cache');
+  fs.createReadStream(imgPath).pipe(res);
+});
+
 // ─── Server info ──────────────────────────────────────────────────────────────
 
 app.get('/api/server-info', (req, res) => {
@@ -1217,6 +1253,16 @@ function startServer(portOverride) {
     serverEvents.emit('error', { message: msg, code: err.code });
     if (!process.env.DISGUISE_CMS_ELECTRON) process.exit(1);
   });
+}
+
+function restartServer(portOverride) {
+  wss.clients.forEach(c => c.terminate());
+  server.close(() => startServer(portOverride));
+}
+
+function stopServer() {
+  wss.clients.forEach(c => c.terminate());
+  server.close(() => serverEvents.emit('stopped'));
 }
 
 // Auto-start only when invoked directly: node server.js

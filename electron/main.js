@@ -72,6 +72,13 @@ app.whenReady().then(() => {
     }
   });
 
+  serverModule.events.on('stopped', () => {
+    serverRunning = false;
+    if (win && !win.isDestroyed()) {
+      win.webContents.send('server-stopped');
+    }
+  });
+
   serverModule.events.on('error', ({ message, code }) => {
     if (win && !win.isDestroyed()) {
       win.webContents.send('server-error', { message, code });
@@ -99,7 +106,10 @@ ipcMain.handle('start-server', (_, { port, nasPath, directorIp, directorPort }) 
   cfg.directorPort = directorPort || cfg.directorPort;
   serverModule.saveConfig(cfg);
 
-  if (!serverRunning) {
+  if (serverRunning) {
+    serverRunning = false;
+    serverModule.restart(cfg.serverPort);
+  } else {
     serverModule.start(cfg.serverPort);
   }
   return { ok: true };
@@ -112,6 +122,34 @@ ipcMain.handle('pick-folder', async () => {
     properties: ['openDirectory'],
   });
   return result.canceled ? null : result.filePaths[0];
+});
+
+ipcMain.handle('pick-background-image', async () => {
+  const result = await dialog.showOpenDialog(win, {
+    title: 'Select Background Image',
+    filters: [{ name: 'Images', extensions: ['jpg','jpeg','png','webp','gif'] }],
+    properties: ['openFile'],
+  });
+  if (result.canceled) return null;
+  const cfg = serverModule.getConfig();
+  cfg.backgroundImagePath = result.filePaths[0];
+  serverModule.saveConfig(cfg);
+  return result.filePaths[0];
+});
+
+ipcMain.handle('stop-server', () => {
+  if (serverRunning) {
+    serverRunning = false;
+    serverModule.stop();
+  }
+  return { ok: true };
+});
+
+ipcMain.handle('get-autostart', () => app.getLoginItemSettings().openAtLogin);
+
+ipcMain.handle('set-autostart', (_, enable) => {
+  app.setLoginItemSettings({ openAtLogin: enable });
+  return { ok: true };
 });
 
 ipcMain.on('launch-web-ui', () => shell.openExternal(`http://localhost:${serverPort}`));

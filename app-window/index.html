@@ -104,10 +104,21 @@
       display: flex; align-items: center; justify-content: center; gap: 8px; }
     .btn-launch:hover { opacity: 0.88; }
     .btn-launch:disabled { opacity: 0.35; cursor: not-allowed; }
+    .btn-stop { display: none; width: 110px; background: rgba(231,76,60,.12); border: none;
+      border-left: 1px solid var(--border); color: var(--danger); font-size: 13px;
+      font-weight: 700; cursor: pointer; align-items: center; justify-content: center; gap: 6px; }
+    .btn-stop:hover { background: rgba(231,76,60,.22); }
+    .btn-stop:disabled { opacity: 0.4; cursor: not-allowed; }
+    .btn-stop.visible { display: flex; }
     .btn-settings { width: 56px; background: var(--surface); border: none;
       border-left: 1px solid var(--border); color: var(--muted); font-size: 18px;
       cursor: pointer; display: flex; align-items: center; justify-content: center; }
     .btn-settings:hover { color: var(--text); background: var(--raised); }
+
+    /* ── Autostart checkbox ── */
+    .autostart-row { display: flex; align-items: center; gap: 10px; padding: 2px 0; }
+    .autostart-row input[type=checkbox] { width: 16px; height: 16px; cursor: pointer; accent-color: var(--accent); flex-shrink: 0; }
+    .autostart-row label { font-size: 13px; color: var(--text); cursor: pointer; line-height: 1.3; }
 
     /* ── Spinner ── */
     .spinner { display: inline-block; width: 13px; height: 13px;
@@ -127,7 +138,7 @@
   <div class="header">
     <div class="logo">disguise</div>
     <div class="title">Content <span>CMS</span></div>
-    <div class="version">v1.0.0</div>
+    <div class="version">v2.0.0</div>
   </div>
 
   <!-- Status bar -->
@@ -165,6 +176,22 @@
             <input id="cfg-director-ip"   class="input mono" placeholder="192.168.1.100" style="flex:1">
             <input id="cfg-director-port" class="input input-sm" placeholder="80" value="80">
           </div>
+        </div>
+
+        <!-- Background Image -->
+        <div>
+          <div class="field-label">Home Background Image <span style="color:var(--muted);font-size:10px;font-weight:400">(optional)</span></div>
+          <div class="field-row">
+            <input id="cfg-bgimage" class="input mono" placeholder="optional — leave blank for default" readonly style="cursor:pointer" onclick="pickBgImage()">
+            <button class="btn btn-secondary" onclick="pickBgImage()" style="flex-shrink:0">Browse</button>
+            <button class="btn btn-ghost" onclick="clearBgImage()" style="flex-shrink:0" title="Clear">✕</button>
+          </div>
+        </div>
+
+        <!-- Autostart -->
+        <div class="autostart-row">
+          <input type="checkbox" id="cfg-autostart" onchange="api.setAutostart(this.checked)">
+          <label for="cfg-autostart">Start automatically when Windows starts</label>
         </div>
 
       </div>
@@ -214,6 +241,7 @@
     <button class="btn-launch" id="btn-launch" disabled onclick="window.electronAPI.launchWebUI()">
       Launch Web UI &nbsp;→
     </button>
+    <button class="btn-stop" id="btn-stop" onclick="stopServer()">■ Stop</button>
     <button class="btn-settings" id="btn-settings" title="Settings" onclick="showConfig()">⚙</button>
   </div>
 
@@ -225,15 +253,34 @@ let pollTimer   = null;
 
 // ── Init ─────────────────────────────────────────────────────────────────────
 api.getConfig().then(cfg => {
-  if (cfg.serverPort)   document.getElementById('cfg-port').value         = cfg.serverPort;
-  if (cfg.nasPath)      document.getElementById('cfg-nas').value          = cfg.nasPath;
-  if (cfg.directorIp)   document.getElementById('cfg-director-ip').value  = cfg.directorIp;
-  if (cfg.directorPort) document.getElementById('cfg-director-port').value = cfg.directorPort;
+  if (cfg.serverPort)          document.getElementById('cfg-port').value          = cfg.serverPort;
+  if (cfg.nasPath)             document.getElementById('cfg-nas').value           = cfg.nasPath;
+  if (cfg.directorIp)          document.getElementById('cfg-director-ip').value   = cfg.directorIp;
+  if (cfg.directorPort)        document.getElementById('cfg-director-port').value  = cfg.directorPort;
+  if (cfg.backgroundImagePath) document.getElementById('cfg-bgimage').value        = cfg.backgroundImagePath;
+});
+
+api.getAutostart().then(enabled => {
+  document.getElementById('cfg-autostart').checked = enabled;
 });
 
 api.onStarted(({ port, networkIps }) => {
   currentPort = port;
   showRunning(port, networkIps);
+});
+
+api.onStopped(() => {
+  if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
+  setStatus('idle', '● Stopped');
+  document.getElementById('btn-launch').disabled = true;
+  document.getElementById('btn-stop').classList.remove('visible');
+  document.getElementById('btn-stop').disabled = false;
+  document.getElementById('btn-stop').textContent = '■ Stop';
+  document.getElementById('view-running').classList.remove('active');
+  document.getElementById('view-config').classList.add('active');
+  const startBtn = document.getElementById('btn-start');
+  startBtn.disabled = false;
+  startBtn.innerHTML = '▶ &nbsp;Start Server';
 });
 
 api.onError(({ message }) => {
@@ -258,15 +305,34 @@ async function startServer() {
   // Response comes via onStarted / onError events
 }
 
+async function stopServer() {
+  const btn = document.getElementById('btn-stop');
+  btn.disabled = true;
+  btn.textContent = '■ Stopping…';
+  setStatus('starting', '● Stopping…');
+  if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
+  await api.stopServer();
+}
+
 async function pickFolder() {
   const folder = await api.pickFolder();
   if (folder) document.getElementById('cfg-nas').value = folder;
+}
+
+async function pickBgImage() {
+  const p = await api.pickBackgroundImage();
+  if (p) document.getElementById('cfg-bgimage').value = p;
+}
+
+function clearBgImage() {
+  document.getElementById('cfg-bgimage').value = '';
 }
 
 // ── Running state ─────────────────────────────────────────────────────────────
 function showRunning(port, networkIps) {
   setStatus('running', `● Running  —  port ${port}`);
   document.getElementById('btn-launch').disabled = false;
+  document.getElementById('btn-stop').classList.add('visible');
   document.getElementById('btn-settings').title  = 'Back to settings';
 
   // Switch view
